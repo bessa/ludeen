@@ -183,6 +183,13 @@ Make one on the page below — it is quicker on a phone than on a remote — the
     <string name="tv_settings_seek_interval">Skip forward and back by</string>
     <string name="tv_settings_auto_next">Start the next episode after</string>
     <string name="tv_settings_auto_next_detail">When an episode ends, the next one is offered. Off waits for you to choose it.</string>
+    <string name="tv_settings_live_quality">Default live quality</string>
+    <string name="tv_settings_live_quality_detail">On a channel whose server offers several qualities (Dispatcharr), the one it starts on. The Source menu in the player changes it for the channel on screen.</string>
+    <string name="tv_settings_live_quality_highest">Highest</string>
+    <string name="tv_settings_live_quality_auto">Auto (server order)</string>
+    <string name="tv_settings_live_quality_fhd">FHD</string>
+    <string name="tv_settings_live_quality_hd">HD</string>
+    <string name="tv_settings_live_quality_sd">SD</string>
     <string name="tv_settings_buffer">Buffering</string>
     <string name="tv_settings_bitrate">Maximum quality</string>
     <string name="tv_settings_channel_logos">Fill in missing channel logos</string>

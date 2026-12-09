@@ -36,23 +36,29 @@ import dev.quiblo.core.media.PlaybackState
 import dev.quiblo.core.media.PlaybackStatus
 import dev.quiblo.core.media.PlayerController
 import dev.quiblo.core.model.AspectRatioMode
+import dev.quiblo.core.model.Channel
 import dev.quiblo.core.model.HistoryEntry
+import dev.quiblo.core.model.LiveQuality
 import dev.quiblo.core.model.MediaKind
 import dev.quiblo.core.model.PlayerSettings
 import dev.quiblo.core.model.SubtitleOrigin
 import dev.quiblo.core.model.SubtitleStyle
 import dev.quiblo.core.model.WatchOrigin
+import dev.quiblo.source.api.LiveVariant
 import dev.quiblo.source.api.VodDetailsResult
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Owns the player for one playback session.
@@ -178,6 +184,34 @@ class PlayerViewModel(
     private val _subtitleNotice = MutableStateFlow<SubtitleNotice?>(null)
     val subtitleNotice: StateFlow<SubtitleNotice?> = _subtitleNotice.asStateFlow()
 
+    private val _liveSources = MutableStateFlow(LiveSources.NONE)
+
+    /**
+     * The streams the live channel that is playing can be played from, and which one is (Ludeen).
+     *
+     * [LiveSources.NONE] until the server has said there is a choice — and for every channel whose
+     * server cannot say. Asked beside the channel starting, never before it: the channel plays the
+     * usual way while the question is out.
+     */
+    val liveSources: StateFlow<LiveSources> = _liveSources.asStateFlow()
+
+    private var liveSourcesJob: Job? = null
+
+    /**
+     * The URL the channel was opened with, which is what Auto goes back to.
+     *
+     * Kept only in memory, beside [prepared] which holds the same URL, and for the same reason
+     * (`BUG-041`): it carries the account's credentials.
+     */
+    private var liveAutoUrl: String? = null
+
+    /**
+     * Whether the variant playing was chosen by the setting rather than by the viewer, and has not
+     * yet failed. A failure then falls back to Auto once, instead of showing a dead channel: the
+     * viewer never asked for that stream, and the channel itself may be fine (Ludeen).
+     */
+    private var liveFallbackArmed = false
+
     /** The panel's subtitles for what is playing, not yet fetched (`BUG-045`). */
     private val _offeredSubtitles = MutableStateFlow<List<OfferedSubtitle>>(emptyList())
     val offeredSubtitles: StateFlow<List<OfferedSubtitle>> = _offeredSubtitles.asStateFlow()
@@ -278,6 +312,11 @@ class PlayerViewModel(
         chosenFrom = origin
         recorded = false
         _offeredSubtitles.value = emptyList()
+        // A new channel starts on Auto, whatever the last one was pinned to (Ludeen).
+        liveSourcesJob?.cancel()
+        _liveSources.value = LiveSources.NONE
+        liveAutoUrl = null
+        liveFallbackArmed = false
 
         viewModelScope.launch {
             val channel = channelRepository.findById(channelId) ?: return@launch
@@ -311,11 +350,17 @@ class PlayerViewModel(
                 }
             }
             _offeredSubtitles.value = offeredSubtitlesFor(channel.kind, channelId)
+            val startUrl = if (channel.kind == MediaKind.LIVE) {
+                // Zapped on while the variants were being asked for: this channel is not wanted any more.
+                liveStartUrl(channel, request, playUrl) ?: return@launch
+            } else {
+                playUrl
+            }
             prepare(
                 PlayableItem(
                     id = playbackKey,
                     title = playTitle,
-                    url = playUrl,
+                    url = startUrl,
                     isLive = channel.kind == MediaKind.LIVE,
                     // An explicit position wins over the saved one, which is what makes
                     // "Start from beginning" different from "Resume" for an item that has
@@ -331,6 +376,76 @@ class PlayerViewModel(
                 ),
             )
         }
+    }
+
+    /**
+     * Where a live channel starts: the variant the viewer's setting picks, or [autoUrl] (Ludeen).
+     *
+     * The variants are asked for in any case, for the Source menu. With the setting on Auto the
+     * channel starts at once and the menu fills in when the answer comes. Otherwise the start waits
+     * for the answer — usually cached, and never longer than [LIVE_PICK_TIMEOUT_MILLIS] — and a
+     * server that is slow, says nothing, or offers no choice gets the channel the usual way.
+     *
+     * Null when the viewer has moved on to another channel in the meantime.
+     */
+    private suspend fun liveStartUrl(channel: Channel, request: LoadRequest, autoUrl: String): String? {
+        liveAutoUrl = autoUrl
+        val answer = CompletableDeferred<List<LiveVariant>>()
+        liveSourcesJob?.cancel()
+        liveSourcesJob = viewModelScope.launch {
+            val variants = channelRepository.liveVariants(channel)
+            answer.complete(variants)
+            // Kept only if the viewer is still on the channel that was asked about.
+            if (loadedRequest == request && _liveSources.value == LiveSources.NONE) {
+                _liveSources.value = LiveSources(variants)
+            }
+        }
+        val quality = settingsRepository.settings.first().liveQuality
+        val variants = if (quality == LiveQuality.AUTO) {
+            null
+        } else {
+            withTimeoutOrNull(LIVE_PICK_TIMEOUT_MILLIS) { answer.await() }
+        }
+        val pick = variants?.let { preferredVariant(it, quality) }
+        if (variants != null && loadedRequest == request) {
+            _liveSources.value = LiveSources(variants, selectedId = pick?.id)
+            liveFallbackArmed = pick != null
+        }
+        return (pick?.url ?: autoUrl).takeIf { loadedRequest == request }
+    }
+
+    /**
+     * Plays the channel from Auto after the variant the setting chose has failed (Ludeen).
+     *
+     * Once per channel: if Auto fails too, the failure is shown as any other. False when there is
+     * nothing to fall back from — the viewer chose the variant, or it was never a variant at all.
+     */
+    private fun fallBackToAuto(): Boolean {
+        val item = prepared?.takeIf { liveFallbackArmed && it.isLive }
+        val url = liveAutoUrl
+        if (item == null || url == null) return false
+        liveFallbackArmed = false
+        _liveSources.value = _liveSources.value.copy(selectedId = null)
+        prepare(item.copy(url = url))
+        return true
+    }
+
+    /**
+     * Plays the live channel from the variant with [trackId], or from Auto when it is null (Ludeen).
+     *
+     * The same item prepared again with another URL — the same channel, the same history entry, a
+     * moment of buffering. Choosing what is already playing does nothing. A pinned variant that
+     * fails fails like any channel; Auto stays in the menu.
+     */
+    private fun selectLiveSource(trackId: String?) {
+        val item = prepared?.takeIf { it.isLive } ?: return
+        val sources = _liveSources.value
+        val variant = sources.variants.firstOrNull { it.id.toString() == trackId }
+        val url = if (trackId == null) liveAutoUrl else variant?.url
+        if (url == null || variant?.id == sources.selectedId) return
+        liveFallbackArmed = false
+        _liveSources.value = sources.copy(selectedId = variant?.id)
+        prepare(item.copy(url = url))
     }
 
     /**
@@ -499,6 +614,7 @@ class PlayerViewModel(
      */
     fun selectTrack(kind: TrackMenuKind, trackId: String?) {
         when (kind) {
+            TrackMenuKind.SOURCE -> selectLiveSource(trackId)
             TrackMenuKind.AUDIO -> controller.selectAudioTrack(trackId)
             TrackMenuKind.SUBTITLES ->
                 if (trackId != null && isOfferedSubtitleId(trackId)) {
@@ -706,7 +822,14 @@ class PlayerViewModel(
         viewModelScope.launch {
             controller.state.map { it.status == PlaybackStatus.ERROR }
                 .distinctUntilChanged()
-                .collect { failed -> if (failed) diagnose() else forgetDiagnosis() }
+                .collect { failed ->
+                    when {
+                        !failed -> forgetDiagnosis()
+                        // A variant the setting chose, failing: Auto, before any failure is shown (Ludeen).
+                        fallBackToAuto() -> Unit
+                        else -> diagnose()
+                    }
+                }
         }
         // A subtitle the engine could not load is switched off by the controller and the film carries
         // on (`BUG-045`); this is where the viewer is told why their subtitle went away.
@@ -758,5 +881,11 @@ class PlayerViewModel(
          * 500ms; this is about how often it reaches the database.
          */
         const val PERSIST_INTERVAL_MILLIS = 10_000L
+
+        /**
+         * How long a live channel's start waits for its variants before playing it as usual (Ludeen).
+         * A cached answer is immediate; a first one from Dispatcharr on the LAN takes well under this.
+         */
+        const val LIVE_PICK_TIMEOUT_MILLIS = 2_500L
     }
 }

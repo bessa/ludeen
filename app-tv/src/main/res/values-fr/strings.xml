@@ -153,6 +153,13 @@ Créez-en une sur la page ci-dessous — c\'est plus rapide sur un téléphone q
     <string name="tv_settings_seek_interval">Avancer et reculer de</string>
     <string name="tv_settings_auto_next">Lancer l\'épisode suivant après</string>
     <string name="tv_settings_auto_next_detail">À la fin d\'un épisode, le suivant est proposé. Désactivé, l\'application attend votre choix.</string>
+    <string name="tv_settings_live_quality">Qualité par défaut en direct</string>
+    <string name="tv_settings_live_quality_detail">Sur une chaîne dont le serveur propose plusieurs qualités (Dispatcharr), celle sur laquelle elle démarre. Le menu Source du lecteur la change pour la chaîne à l’écran.</string>
+    <string name="tv_settings_live_quality_highest">La plus haute</string>
+    <string name="tv_settings_live_quality_auto">Auto (ordre du serveur)</string>
+    <string name="tv_settings_live_quality_fhd">FHD</string>
+    <string name="tv_settings_live_quality_hd">HD</string>
+    <string name="tv_settings_live_quality_sd">SD</string>
     <string name="tv_settings_buffer">Mise en mémoire tampon</string>
     <string name="tv_settings_bitrate">Qualité maximale</string>
     <string name="tv_settings_channel_logos">Compléter les logos de chaînes manquants</string>

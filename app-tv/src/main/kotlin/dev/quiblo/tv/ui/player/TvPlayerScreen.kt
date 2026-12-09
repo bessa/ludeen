@@ -103,6 +103,7 @@ import dev.quiblo.feature.player.adviceRes
 import dev.quiblo.feature.player.headline
 import dev.quiblo.feature.player.icon
 import dev.quiblo.feature.player.labelRes
+import dev.quiblo.feature.player.liveSourceEntries
 import dev.quiblo.feature.player.messageRes
 import dev.quiblo.feature.player.rememberOfferedSubtitleEntries
 import dev.quiblo.feature.player.rememberSubtitleActions
@@ -215,8 +216,20 @@ fun TvPlayerScreen(
     val appearance = rememberSubtitleAppearance(subtitleStyle)
     val offeredSubtitles by viewModel.offeredSubtitles.collectAsStateWithLifecycle()
     val offered = rememberOfferedSubtitleEntries(offeredSubtitles)
-    val trackMenu = remember(state.audioTracks, state.textTracks, offLabel, subtitleActions, appearance, offered) {
-        trackMenu(state, offLabel, subtitleActions, appearance, offered)
+    // A live channel's streams, when its server is Dispatcharr and has merged more than one (Ludeen).
+    val liveSources by viewModel.liveSources.collectAsStateWithLifecycle()
+    val autoSourceLabel = stringResource(PlayerR.string.player_source_auto)
+    val sources = remember(liveSources, autoSourceLabel) { liveSourceEntries(liveSources, autoSourceLabel) }
+    val trackMenu = remember(
+        state.audioTracks,
+        state.textTracks,
+        offLabel,
+        subtitleActions,
+        appearance,
+        offered,
+        sources,
+    ) {
+        trackMenu(state, offLabel, subtitleActions, appearance, offered, sources)
     }
 
     // INC-F10. Many televisions ship without a document picker at all, so launching is
@@ -601,6 +614,7 @@ fun TvPlayerScreen(
             trackMenuAt = trackMenuAt,
             zapNotice = zapNotice,
             trackMenu = trackMenu,
+            sourceLabel = liveSources.selected?.label,
             isOfferingNextEpisode = isOfferingNextEpisode,
             playPauseFocus = playPauseFocus,
             controlActions = TvControlActions(
@@ -618,6 +632,7 @@ fun TvPlayerScreen(
                 nextEpisode = { onStepEpisode(1) },
                 previousEpisode = { onStepEpisode(-1) },
                 openAudio = { trackMenuAt = TrackMenuKind.AUDIO },
+                openSource = { trackMenuAt = TrackMenuKind.SOURCE },
                 openSubtitles = { trackMenuAt = TrackMenuKind.SUBTITLES },
                 cycleAspect = {
                     viewModel.cycleAspectRatio()
@@ -703,6 +718,8 @@ private fun PlayerOverlays(
     trackMenuAt: TrackMenuKind?,
     zapNotice: String?,
     trackMenu: TrackMenu,
+    /** The pinned live variant's label, or null on Auto and on anything that is not live (Ludeen). */
+    sourceLabel: String?,
     isOfferingNextEpisode: Boolean,
     playPauseFocus: FocusRequester,
     controlActions: TvControlActions,
@@ -734,7 +751,7 @@ private fun PlayerOverlays(
 
     if (controlsVisible && !hasFailed) {
         TvPlayerControlsHost(
-            state = controlsState(state, settings, request, aspectRatioMode, trackMenu),
+            state = controlsState(state, settings, request, aspectRatioMode, trackMenu, sourceLabel),
             actions = controlActions,
             playPauseFocus = playPauseFocus,
             // Not while something is drawn over them, and not while Back is tearing them down
@@ -781,10 +798,12 @@ private fun controlsState(
     request: TvPlaybackRequest,
     aspectRatioMode: AspectRatioMode,
     trackMenu: TrackMenu,
+    sourceLabel: String?,
 ): TvControlsState {
     val episode = request as? TvPlaybackRequest.Episode
     return TvControlsState(
-        title = state.item?.title.orEmpty(),
+        // "Al Jazeera · FHD" while a variant is pinned, so the bar says which one is on (Ludeen).
+        title = listOfNotNull(state.item?.title, sourceLabel).joinToString(" · "),
         isPlaying = state.isPlaying,
         isSeekable = state.isSeekable,
         // From the request, not from whether a duration has arrived yet. A film reports no
@@ -797,6 +816,7 @@ private fun controlsState(
         aspectRatioMode = aspectRatioMode,
         hasAudioChoice = trackMenu.sections.any { it.kind == TrackMenuKind.AUDIO },
         hasSubtitleChoice = trackMenu.sections.any { it.kind == TrackMenuKind.SUBTITLES },
+        hasSourceChoice = trackMenu.sections.any { it.kind == TrackMenuKind.SOURCE },
         hasNextEpisode = episode?.hasNext == true,
         hasPreviousEpisode = episode?.hasPrevious == true,
     )

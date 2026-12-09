@@ -38,6 +38,8 @@ import dev.quiblo.source.api.CredentialStore
 import dev.quiblo.source.api.Credentials
 import dev.quiblo.source.api.GuideResult
 import dev.quiblo.source.api.GuideSource
+import dev.quiblo.source.api.LiveVariant
+import dev.quiblo.source.api.LiveVariantSource
 import dev.quiblo.source.api.MediaSource
 import dev.quiblo.source.api.PanelBlockStore
 import dev.quiblo.source.api.SeriesDetailsResult
@@ -54,6 +56,8 @@ import dev.quiblo.source.xtream.dto.EpgListingDto
 import dev.quiblo.source.xtream.dto.SeriesInfoResponse
 import dev.quiblo.source.xtream.dto.XtreamSubtitle
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Base64
 
@@ -67,7 +71,12 @@ fun createXtreamSource(
     httpClient: HttpClient,
     credentialStore: CredentialStore,
     blockStore: PanelBlockStore,
-): XtreamSource = XtreamSource(XtreamClient(httpClient), credentialStore, blockStore)
+): XtreamSource = XtreamSource(
+    client = XtreamClient(httpClient),
+    credentialStore = credentialStore,
+    blockStore = blockStore,
+    dispatcharr = DispatcharrClient(httpClient),
+)
 
 /**
  * The Xtream Codes implementation of [MediaSource].
@@ -80,7 +89,12 @@ class XtreamSource internal constructor(
     private val credentialStore: CredentialStore,
     private val blockStore: PanelBlockStore,
     private val now: () -> Long = System::currentTimeMillis,
-) : MediaSource, GuideSource, SeriesSource, VodSource {
+    /**
+     * Asks the server for a live channel's variants, when it is a Dispatcharr server (Ludeen).
+     * Null turns the question off, which is what a test about something else wants.
+     */
+    private val dispatcharr: DispatcharrClient? = null,
+) : MediaSource, GuideSource, SeriesSource, VodSource, LiveVariantSource {
 
     override val kind: SourceKind = SourceKind.XTREAM
 
@@ -184,6 +198,23 @@ class XtreamSource internal constructor(
             locator = locator,
             liveExtension = XtreamUrl.liveExtension(request.liveFormat, request.allowedLiveFormats),
         ) ?: locator
+    }
+
+    /**
+     * The quality variants Dispatcharr merged into the live channel [streamId], best first (Ludeen).
+     *
+     * Off the caller's thread and bounded at [VARIANTS_TIMEOUT_MILLIS]: this runs beside a channel
+     * that is already starting, and an answer that never comes is the same as no answer. Not behind
+     * the panel's rate limiter or block gate, because it is not `player_api.php` and costs the
+     * provider nothing — Dispatcharr answers it from its own database.
+     */
+    override suspend fun liveVariants(request: SourceRequest, streamId: String): List<LiveVariant> {
+        val dispatcharr = dispatcharr ?: return emptyList()
+        val base = XtreamUrl.normalize(request.location) ?: return emptyList()
+        val credentials = credentialStore.credentials(request.sourceId) ?: return emptyList()
+        return withContext(Dispatchers.IO) {
+            withTimeoutOrNull(VARIANTS_TIMEOUT_MILLIS) { dispatcharr.variants(base, credentials, streamId) }
+        }.orEmpty()
     }
 
     override suspend fun accountHealth(request: SourceRequest): AccountHealth? {
@@ -747,6 +778,9 @@ class XtreamSource internal constructor(
 
         /** How long a playback diagnosis waits for the panel before calling it unreachable. */
         const val ACCOUNT_CHECK_TIMEOUT_MILLIS = 5_000L
+
+        /** How long a live channel's variants are waited for before the choice is left out. */
+        const val VARIANTS_TIMEOUT_MILLIS = 5_000L
 
         const val HTTP_NOT_FOUND = 404
 

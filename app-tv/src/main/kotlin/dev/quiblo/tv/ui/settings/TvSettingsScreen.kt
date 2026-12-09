@@ -98,6 +98,7 @@ import dev.quiblo.core.model.AutoNextDelay
 import dev.quiblo.core.model.BufferMode
 import dev.quiblo.core.model.Category
 import dev.quiblo.core.model.CategorySort
+import dev.quiblo.core.model.LiveQuality
 import dev.quiblo.core.model.MaxBitrateCap
 import dev.quiblo.core.model.MediaKind
 import dev.quiblo.core.model.Profile
@@ -375,6 +376,28 @@ fun TvSettingsScreen(
                         }
                     },
                     onSelect = viewModel::setAutoNextDelay,
+                )
+            }
+
+            // Which of a live channel's streams starts, where a Dispatcharr server offers several (Ludeen).
+            item {
+                OptionRow(
+                    label = stringResource(R.string.tv_settings_live_quality),
+                    description = stringResource(R.string.tv_settings_live_quality_detail),
+                    options = LiveQuality.entries,
+                    selected = playerSettings.liveQuality,
+                    labelFor = {
+                        stringResource(
+                            when (it) {
+                                LiveQuality.HIGHEST -> R.string.tv_settings_live_quality_highest
+                                LiveQuality.AUTO -> R.string.tv_settings_live_quality_auto
+                                LiveQuality.FHD -> R.string.tv_settings_live_quality_fhd
+                                LiveQuality.HD -> R.string.tv_settings_live_quality_hd
+                                LiveQuality.SD -> R.string.tv_settings_live_quality_sd
+                            },
+                        )
+                    },
+                    onSelect = viewModel::setLiveQuality,
                 )
             }
 

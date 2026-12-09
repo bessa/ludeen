@@ -76,6 +76,8 @@ enum class TrackMenuActionKind {
  * subtitle is actually showing — see [trackMenu].
  */
 enum class TrackMenuKind {
+    /** Which of a live channel's streams plays (Ludeen). See [LiveSources]. */
+    SOURCE,
     AUDIO,
     SUBTITLES,
     SUBTITLE_SIZE,
@@ -106,6 +108,8 @@ data class TrackMenuEntry(
  * a menu listing a single option a viewer cannot change is furniture. Subtitles appear whenever
  * the container declares any, because "off" is always a real choice there.
  */
+// Seven, each one a different section's words handed in from a composition this layer has none of.
+@Suppress("LongParameterList")
 fun trackMenu(
     state: PlaybackState,
     offLabel: String,
@@ -130,8 +134,15 @@ fun trackMenu(
      * after the engine's tracks; choosing one fetches it. See [OfferedSubtitle].
      */
     offered: List<TrackMenuEntry> = emptyList(),
+    /**
+     * A live channel's streams, Auto first, already labelled — see [liveSourceEntries] — or none.
+     * First when present: on a live channel it is the choice a viewer opens the menu for (Ludeen).
+     */
+    sources: List<TrackMenuEntry> = emptyList(),
 ): TrackMenu {
     val sections = buildList {
+        if (sources.isNotEmpty()) add(TrackMenuSection(TrackMenuKind.SOURCE, sources))
+
         if (state.audioTracks.size > 1) {
             add(TrackMenuSection(TrackMenuKind.AUDIO, state.audioTracks.map { it.toEntry() }))
         }

@@ -38,6 +38,7 @@ import dev.quiblo.core.model.BufferMode
 import dev.quiblo.core.model.Category
 import dev.quiblo.core.model.CategoryOrdering
 import dev.quiblo.core.model.CategorySort
+import dev.quiblo.core.model.LiveQuality
 import dev.quiblo.core.model.MaxBitrateCap
 import dev.quiblo.core.model.MediaKind
 import dev.quiblo.core.model.PlayerSettings
@@ -266,6 +267,10 @@ class SettingsViewModel(
 
     fun setAutoNextDelay(value: AutoNextDelay) = viewModelScope.launch {
         playerSettingsRepository.setAutoNextDelay(value)
+    }
+
+    fun setLiveQuality(value: LiveQuality) = viewModelScope.launch {
+        playerSettingsRepository.setLiveQuality(value)
     }
 
     val appearance: StateFlow<Appearance> = playerSettingsRepository.appearance

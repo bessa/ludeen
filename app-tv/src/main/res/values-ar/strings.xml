@@ -155,6 +155,13 @@
     <string name="tv_settings_seek_interval">التقديم والترجيع بمقدار</string>
     <string name="tv_settings_auto_next">تشغيل الحلقة التالية بعد</string>
     <string name="tv_settings_auto_next_detail">عند انتهاء الحلقة تُعرض الحلقة التالية. عند الإيقاف ينتظر التطبيق اختيارك.</string>
+    <string name="tv_settings_live_quality">جودة البث المباشر الافتراضية</string>
+    <string name="tv_settings_live_quality_detail">للقنوات التي يوفّر خادمها عدة جودات (Dispatcharr)، الجودة التي تبدأ بها القناة. يمكن تغييرها للقناة الحالية من قائمة المصدر في المشغّل.</string>
+    <string name="tv_settings_live_quality_highest">الأعلى</string>
+    <string name="tv_settings_live_quality_auto">تلقائي (ترتيب الخادم)</string>
+    <string name="tv_settings_live_quality_fhd">FHD</string>
+    <string name="tv_settings_live_quality_hd">HD</string>
+    <string name="tv_settings_live_quality_sd">SD</string>
     <string name="tv_settings_buffer">التخزين المؤقت</string>
     <string name="tv_settings_bitrate">أقصى جودة</string>
     <string name="tv_settings_channel_logos">إكمال شعارات القنوات الناقصة</string>

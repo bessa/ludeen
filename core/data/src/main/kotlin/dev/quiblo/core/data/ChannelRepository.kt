@@ -39,6 +39,8 @@ import dev.quiblo.core.model.RecentLanguages
 import dev.quiblo.core.model.SeriesDetails
 import dev.quiblo.core.model.SourceKind
 import dev.quiblo.core.model.VodDetails
+import dev.quiblo.source.api.LiveVariant
+import dev.quiblo.source.api.LiveVariantSource
 import dev.quiblo.source.api.MediaSource
 import dev.quiblo.source.api.SeriesDetailsResult
 import dev.quiblo.source.api.SeriesSource
@@ -641,6 +643,35 @@ class ChannelRepository(
         return mediaSource.playbackUrl(request, locator)
     }
 
+    /**
+     * The quality variants of a live channel, best first, or none (Ludeen).
+     *
+     * Only a source that can say ([LiveVariantSource]) is asked — today an Xtream source served by
+     * Dispatcharr — and only about a live channel. One variant is no choice, so it is returned
+     * as none. Remembered for [LIVE_VARIANTS_TTL_MILLIS] per channel, answers of none included, so
+     * zapping back and forth costs one request per channel, and a server that has nothing to say
+     * is not asked again on every press.
+     */
+    suspend fun liveVariants(channel: Channel): List<LiveVariant> {
+        if (channel.kind != MediaKind.LIVE) return emptyList()
+        val streamId = channel.providerStreamId ?: return emptyList()
+        val key = "${channel.sourceId}|${channel.stableKey}"
+        val cached = liveVariantsCache[key]?.takeIf { now() < it.first }?.second
+        return cached ?: fetchLiveVariants(channel.sourceId, streamId).also {
+            liveVariantsCache[key] = now() + LIVE_VARIANTS_TTL_MILLIS to it
+        }
+    }
+
+    private suspend fun fetchLiveVariants(sourceId: Long, streamId: String): List<LiveVariant> {
+        val source = sourceDao?.findById(sourceId)?.toDomain() ?: return emptyList()
+        val variantSource = mediaSources[source.kind] as? LiveVariantSource ?: return emptyList()
+        val variants = variantSource.liveVariants(SourceRequest(sourceId, source.url), streamId)
+        return variants.takeIf { it.size > 1 }.orEmpty()
+    }
+
+    /** See [liveVariants]: until when each answer stands, and the answer. */
+    private val liveVariantsCache = ConcurrentHashMap<String, Pair<Long, List<LiveVariant>>>()
+
     suspend fun getSeriesDetails(channelId: Long): SeriesDetailsResult {
         val channel = findById(channelId) ?: return SeriesDetailsResult.Failure(SourceError.NotFound)
         return getSeriesDetails(channel)
@@ -710,6 +741,9 @@ class ChannelRepository(
     private val vodCache = ConcurrentHashMap<String, VodDetails>()
 
     private companion object {
+        /** How long a live channel's variants are remembered (Ludeen). */
+        const val LIVE_VARIANTS_TTL_MILLIS = 3L * 60L * 1000L
+
         /**
          * How many rows a page holds.
          *

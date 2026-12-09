@@ -30,6 +30,7 @@ import dev.quiblo.core.model.AutoNextDelay
 import dev.quiblo.core.model.BufferMode
 import dev.quiblo.core.model.CategorySort
 import dev.quiblo.core.model.LiveGrouping
+import dev.quiblo.core.model.LiveQuality
 import dev.quiblo.core.model.MaxBitrateCap
 import dev.quiblo.core.model.PlayerSettings
 import dev.quiblo.core.model.SeekInterval
@@ -98,6 +99,9 @@ class PlayerSettingsStore(context: Context) : ProfileScopedStore {
             autoNextDelay = preferences.readEnum(AUTO_NEXT_DELAY, profileId, AutoNextDelay.entries) {
                 PlayerSettings().autoNextDelay
             },
+            liveQuality = preferences.readEnum(LIVE_QUALITY, profileId, LiveQuality.entries) {
+                PlayerSettings().liveQuality
+            },
         )
     }
 
@@ -106,6 +110,9 @@ class PlayerSettingsStore(context: Context) : ProfileScopedStore {
 
     suspend fun setAutoNextDelay(profileId: Long, value: AutoNextDelay) =
         put(AUTO_NEXT_DELAY, profileId, value.name)
+
+    suspend fun setLiveQuality(profileId: Long, value: LiveQuality) =
+        put(LIVE_QUALITY, profileId, value.name)
 
     suspend fun setBufferMode(profileId: Long, value: BufferMode) =
         put(BUFFER_MODE, profileId, value.name)
@@ -396,6 +403,7 @@ class PlayerSettingsStore(context: Context) : ProfileScopedStore {
         const val BUFFER_MODE = "buffer_mode"
         const val MAX_BITRATE = "max_bitrate"
         const val AUTO_NEXT_DELAY = "auto_next_delay"
+        const val LIVE_QUALITY = "live_quality"
         const val THEME_MODE = "theme_mode"
         const val DYNAMIC_COLOR = "dynamic_color"
         const val SHOW_LIVE_IN_SEARCH = "show_live_in_search"

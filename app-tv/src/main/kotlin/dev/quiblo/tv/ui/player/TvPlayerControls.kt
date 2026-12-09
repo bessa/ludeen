@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Forward30
 import androidx.compose.material.icons.filled.Forward5
+import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
@@ -89,6 +90,7 @@ import dev.quiblo.core.model.SeekInterval
 import dev.quiblo.tv.R
 import dev.quiblo.tv.ui.common.insistOnFocus
 import kotlinx.coroutines.delay
+import dev.quiblo.feature.player.R as PlayerR
 
 /**
  * What the player offers, as buttons the remote walks through.
@@ -358,6 +360,18 @@ private fun OptionsRow(
      * one of the three by name would be right in three cases and silently wrong in the fourth.
      */
     val options = buildList {
+        // A live channel's streams, first when there are any (Ludeen): on a channel it is the one
+        // choice there usually is, and it takes the row's first focus ahead of subtitles and audio.
+        if (state.hasSourceChoice) {
+            add(
+                PlayerButton(
+                    icon = Icons.Filled.HighQuality,
+                    label = stringResource(PlayerR.string.player_source),
+                    onClick = actions.openSource,
+                    size = OPTION_BUTTON_SIZE,
+                ),
+            )
+        }
         if (state.hasSubtitleChoice) {
             add(
                 PlayerButton(
@@ -365,7 +379,6 @@ private fun OptionsRow(
                     label = stringResource(R.string.tv_player_subtitles),
                     onClick = actions.openSubtitles,
                     size = OPTION_BUTTON_SIZE,
-                    focusRequester = firstOptionFocus,
                 ),
             )
         }
@@ -376,9 +389,6 @@ private fun OptionsRow(
                     label = stringResource(R.string.tv_player_audio),
                     onClick = actions.openAudio,
                     size = OPTION_BUTTON_SIZE,
-                    // Only when it is first — subtitles take the requester when they are
-                    // present, and two nodes sharing one is the state that throws.
-                    focusRequester = firstOptionFocus.takeIf { !state.hasSubtitleChoice },
                 ),
             )
         }
@@ -388,11 +398,6 @@ private fun OptionsRow(
                 label = stringResource(R.string.tv_a11y_aspect, stringResource(state.aspectRatioMode.labelRes())),
                 onClick = actions.cycleAspect,
                 size = OPTION_BUTTON_SIZE,
-                // Picture fit is the only one of the three that is always drawn, so on a film
-                // with a single audio track it is the row, and the row's first button.
-                focusRequester = firstOptionFocus.takeIf {
-                    !state.hasSubtitleChoice && !state.hasAudioChoice
-                },
             ),
         )
         // Last, and never first: picture fit is always drawn ahead of it, so the row's first
@@ -405,6 +410,11 @@ private fun OptionsRow(
                 size = OPTION_BUTTON_SIZE,
             ),
         )
+    }.mapIndexed { index, button ->
+        // Exactly one button holds the row's requester — whichever is first, since source,
+        // subtitles and audio each appear only when there is a choice and picture fit always
+        // does. Two nodes sharing one requester is the state that throws.
+        if (index == 0) button.copy(focusRequester = firstOptionFocus) else button
     }
 
     ButtonRow(
@@ -721,6 +731,8 @@ internal data class TvControlsState(
     val hasSubtitleChoice: Boolean,
     val hasNextEpisode: Boolean,
     val hasPreviousEpisode: Boolean,
+    /** A live channel whose server offers more than one stream for it (Ludeen). */
+    val hasSourceChoice: Boolean = false,
 )
 
 /** What the buttons do. The screen supplies them; this file only decides where they sit. */
@@ -736,6 +748,8 @@ internal data class TvControlActions(
     val cycleAspect: () -> Unit,
     /** Opens and closes the playback info overlay (`FEAT-040`). */
     val toggleInfo: () -> Unit = {},
+    /** Opens the track panel at a live channel's streams (Ludeen). */
+    val openSource: () -> Unit = {},
 )
 
 /**

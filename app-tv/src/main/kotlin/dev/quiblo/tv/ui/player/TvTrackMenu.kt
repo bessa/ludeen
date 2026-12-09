@@ -252,6 +252,7 @@ private const val SELECTED_MARK = "✓"
  * places for one word to be translated, and the television has no reason to say it differently.
  */
 private fun TrackMenuKind.headingRes(): Int = when (this) {
+    TrackMenuKind.SOURCE -> PlayerR.string.player_source
     TrackMenuKind.AUDIO -> R.string.tv_player_audio
     TrackMenuKind.SUBTITLES -> R.string.tv_player_subtitles
     TrackMenuKind.SUBTITLE_SIZE -> PlayerR.string.player_subtitles_size

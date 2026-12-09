@@ -15,6 +15,8 @@
     <string name="player_tracks">Audio et sous-titres</string>
     <string name="player_audio">Audio</string>
     <string name="player_subtitles">Sous-titres</string>
+    <string name="player_source">Source</string>
+    <string name="player_source_auto">Auto</string>
     <string name="player_subtitles_off">Désactivés</string>
 
     <string name="player_subtitles_add_file">Ajouter un fichier de sous-titres…</string>

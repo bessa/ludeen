@@ -35,7 +35,25 @@ data class PlayerSettings(
     val bufferMode: BufferMode = BufferMode.BALANCED,
     val maxBitrate: MaxBitrateCap = MaxBitrateCap.UNLIMITED,
     val autoNextDelay: AutoNextDelay = AutoNextDelay.FIVE,
+    val liveQuality: LiveQuality = LiveQuality.HIGHEST,
 )
+
+/**
+ * Which of a live channel's streams plays when it starts, where its server offers several (Ludeen).
+ *
+ * Only a Dispatcharr server that merged a channel's qualities into one channel offers a choice;
+ * everywhere else this has no effect. [AUTO] plays the channel the usual way — the server's first
+ * stream, with its failover. The three resolutions take that one, else the nearest below it, else
+ * the lowest above it. The viewer can still pick another from the player's Source menu, for the
+ * channel on screen.
+ */
+enum class LiveQuality {
+    HIGHEST,
+    AUTO,
+    FHD,
+    HD,
+    SD,
+}
 
 /** How far the skip buttons jump (AC-PLAY-04). */
 enum class SeekInterval(val seconds: Int) {

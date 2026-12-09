@@ -25,6 +25,7 @@ import dev.quiblo.core.model.AutoNextDelay
 import dev.quiblo.core.model.BufferMode
 import dev.quiblo.core.model.CategorySort
 import dev.quiblo.core.model.LiveGrouping
+import dev.quiblo.core.model.LiveQuality
 import dev.quiblo.core.model.MaxBitrateCap
 import dev.quiblo.core.model.PlayerSettings
 import dev.quiblo.core.model.Profile
@@ -71,6 +72,8 @@ class PlayerSettingsRepository(
     suspend fun setMaxBitrate(value: MaxBitrateCap) = store.setMaxBitrate(profiles.activeProfileId, value)
 
     suspend fun setAutoNextDelay(value: AutoNextDelay) = store.setAutoNextDelay(profiles.activeProfileId, value)
+
+    suspend fun setLiveQuality(value: LiveQuality) = store.setLiveQuality(profiles.activeProfileId, value)
 
     val appearance: Flow<Appearance> = perProfile(store::appearance)
 

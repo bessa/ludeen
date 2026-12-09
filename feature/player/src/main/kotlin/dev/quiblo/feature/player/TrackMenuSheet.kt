@@ -155,6 +155,7 @@ private const val SELECTED_MARK = "✓"
 
 /** One heading per section, so neither app has to hold its own copy of the mapping. */
 internal fun TrackMenuKind.headingRes(): Int = when (this) {
+    TrackMenuKind.SOURCE -> R.string.player_source
     TrackMenuKind.AUDIO -> R.string.player_audio
     TrackMenuKind.SUBTITLES -> R.string.player_subtitles
     TrackMenuKind.SUBTITLE_SIZE -> R.string.player_subtitles_size
