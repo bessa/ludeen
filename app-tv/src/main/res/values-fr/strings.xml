@@ -375,4 +375,9 @@ Créez-en une sur la page ci-dessous — c\'est plus rapide sur un téléphone q
     <string name="tv_settings_buffer_low">Faible</string>
     <string name="tv_settings_buffer_balanced">Équilibré</string>
     <string name="tv_settings_buffer_high">Élevé</string>
+    <!-- Ludeen: remote debugging -->
+    <string name="tv_settings_device_heading">Débogage</string>
+    <string name="tv_settings_debug">Débogage à distance</string>
+    <string name="tv_settings_debug_detail">Permet à un ordinateur du réseau de voir ce qui est lu, de lire le journal de l&#8217;application et de changer de chaîne. Laissez-le désactivé si vous ne l&#8217;utilisez pas.</string>
+    <string name="tv_settings_debug_address">http://%1$s:%2$d · jeton %3$s</string>
 </resources>

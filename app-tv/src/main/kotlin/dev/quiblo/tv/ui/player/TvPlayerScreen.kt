@@ -47,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,6 +112,8 @@ import dev.quiblo.feature.player.subtitleActionHandler
 import dev.quiblo.feature.player.subtitleNoticeText
 import dev.quiblo.feature.player.trackMenu
 import dev.quiblo.tv.R
+import dev.quiblo.tv.remote.LudeenDebugBridge
+import dev.quiblo.tv.remote.PlayerSession
 import dev.quiblo.tv.ui.common.PLAYER_CROSSFADE_MILLIS
 import dev.quiblo.tv.ui.common.insistOnFocus
 import dev.quiblo.tv.ui.detail.DetailButton
@@ -118,6 +121,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 import kotlin.coroutines.resume
 import dev.quiblo.feature.player.R as PlayerR
 
@@ -323,6 +327,27 @@ fun TvPlayerScreen(
             delay(ASPECT_NOTICE_MILLIS)
             aspectNoticeAt = null
         }
+    }
+
+    // What the debugging server sees and steers while this screen is up (Ludeen).
+    val debugBridge: LudeenDebugBridge = koinInject()
+    val currentZap by rememberUpdatedState(onZap)
+    DisposableEffect(request) {
+        val live = request as? TvPlaybackRequest.Live
+        val session = PlayerSession(
+            controller = viewModel.controllerHandle(),
+            kind = when (request) {
+                is TvPlaybackRequest.Live -> "live"
+                is TvPlaybackRequest.Episode -> "episode"
+                is TvPlaybackRequest.Film -> "movie"
+            },
+            title = request.noticeTitle,
+            channel = live?.channel,
+            queueSize = live?.queue?.size ?: 0,
+            zap = { by -> if (live != null) currentZap(by) },
+        )
+        debugBridge.attach(session)
+        onDispose { debugBridge.detach(session) }
     }
 
     // The offer replaces the controls rather than sitting over them. Two focusable things

@@ -117,12 +117,15 @@ import dev.quiblo.feature.settings.TmdbCheck
 import dev.quiblo.tv.BuildConfig
 import dev.quiblo.tv.R
 import dev.quiblo.tv.locale.TvLanguage
+import dev.quiblo.tv.remote.LudeenDebugServer
+import dev.quiblo.tv.remote.LudeenDeviceSettings
 import dev.quiblo.tv.ui.TvTab
 import dev.quiblo.tv.ui.common.TvChip
 import dev.quiblo.tv.ui.common.TvTextField
 import dev.quiblo.tv.ui.common.tryRequestFocus
 import dev.quiblo.tv.ui.profiles.TvEditProfile
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 import java.io.IOException
 import java.text.DateFormat
 import java.text.SimpleDateFormat
@@ -185,6 +188,10 @@ fun TvSettingsScreen(
     val ambientPlayer by viewModel.ambientPlayer.collectAsStateWithLifecycle()
     val matchFrameRate by viewModel.matchFrameRate.collectAsStateWithLifecycle()
     val playbackLog by koinViewModel<PlaybackLogViewModel>().entries.collectAsStateWithLifecycle()
+
+    // This television's own switch (Ludeen): remote debugging.
+    val deviceSettings: LudeenDeviceSettings = koinInject()
+    val debugEnabled by deviceSettings.debugEnabled.collectAsStateWithLifecycle()
 
     /*
      * Which half of the screen is showing (`029` #6).
@@ -618,6 +625,12 @@ fun TvSettingsScreen(
                 }
             }
 
+            debugSection(
+                debugEnabled = debugEnabled,
+                debugToken = deviceSettings.debugToken,
+                onDebug = deviceSettings::setDebugEnabled,
+            )
+
             item { SectionHeading(stringResource(R.string.tv_settings_backup)) }
 
             item {
@@ -651,6 +664,38 @@ fun TvSettingsScreen(
                 onToggleLicenses = { licensesShown = !licensesShown },
                 updateRow = { TvUpdateRow() },
             )
+        }
+    }
+}
+
+/**
+ * The remote debugging switch, and once it is on, where to reach it and the token (Ludeen).
+ *
+ * Off until somebody switches it on. The address is worked out when the row is drawn rather than
+ * asked of the server, so it is right even in the moment the server is still starting.
+ */
+private fun LazyListScope.debugSection(
+    debugEnabled: Boolean,
+    debugToken: String,
+    onDebug: (Boolean) -> Unit,
+) {
+    item { SectionHeading(stringResource(R.string.tv_settings_device_heading)) }
+
+    item {
+        OptionRow(
+            label = stringResource(R.string.tv_settings_debug),
+            description = stringResource(R.string.tv_settings_debug_detail),
+            options = listOf(false, true),
+            selected = debugEnabled,
+            labelFor = { stringResource(if (it) R.string.tv_settings_on else R.string.tv_settings_off) },
+            onSelect = onDebug,
+        )
+    }
+
+    if (debugEnabled) {
+        item {
+            val address = LudeenDebugServer.localAddress() ?: "?"
+            Attribution(stringResource(R.string.tv_settings_debug_address, address, LudeenDebugServer.PORT, debugToken))
         }
     }
 }

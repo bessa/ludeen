@@ -85,6 +85,7 @@ import dev.quiblo.designsystem.driftingGlow
 import dev.quiblo.designsystem.rememberAmbient
 import dev.quiblo.tv.BuildConfig
 import dev.quiblo.tv.R
+import dev.quiblo.tv.remote.LudeenDebugBridge
 import dev.quiblo.tv.ui.browse.TvForYouScreen
 import dev.quiblo.tv.ui.browse.TvPosterRows
 import dev.quiblo.tv.ui.common.AmbientRequest
@@ -287,6 +288,20 @@ private fun TvAppBehindConsent(onExit: () -> Unit) {
     val pop: () -> Unit = {
         backStack.popRestoringCursor()
         if (backStack.isEmpty()) returning.arm()
+    }
+
+    // A channel the debugging server was asked to play (Ludeen). Over a player it replaces the
+    // player, the way zapping does; anywhere else it opens on top, so Back returns to that screen.
+    val debugBridge: LudeenDebugBridge = koinInject()
+    LaunchedEffect(debugBridge) {
+        debugBridge.openChannel.collect { channel ->
+            val playing = TvOverlay.Playing(TvPlaybackRequest.Live(channel, listOf(channel), 0))
+            if (backStack.lastOrNull() is TvOverlay.Playing) {
+                backStack[backStack.lastIndex] = playing
+            } else {
+                backStack.add(playing)
+            }
+        }
     }
 
     /*

@@ -57,4 +57,5 @@ val tvModules: List<Module> = listOf(
     vodModule,
     syncModule,
     tvUpdateModule,
+    tvRemoteModule,
 )

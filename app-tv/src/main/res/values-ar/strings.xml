@@ -381,4 +381,9 @@
     <string name="tv_settings_buffer_low">منخفض</string>
     <string name="tv_settings_buffer_balanced">متوازن</string>
     <string name="tv_settings_buffer_high">مرتفع</string>
+    <!-- Ludeen: remote debugging -->
+    <string name="tv_settings_device_heading">التصحيح</string>
+    <string name="tv_settings_debug">التصحيح عن بُعد</string>
+    <string name="tv_settings_debug_detail">يسمح لحاسوب على هذه الشبكة برؤية ما يُعرض وقراءة سجل التطبيق وتغيير القناة. اتركه مطفأً عندما لا تستخدمه.</string>
+    <string name="tv_settings_debug_address">http://%1$s:%2$d · الرمز %3$s</string>
 </resources>

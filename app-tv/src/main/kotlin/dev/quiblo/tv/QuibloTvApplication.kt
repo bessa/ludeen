@@ -24,6 +24,8 @@ import dev.quiblo.core.data.CatalogueIdentityBackfill
 import dev.quiblo.core.data.ProfileRepository
 import dev.quiblo.feature.sync.SyncScheduler
 import dev.quiblo.tv.di.tvModules
+import dev.quiblo.tv.remote.LudeenDebugServer
+import dev.quiblo.tv.remote.LudeenDeviceSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -63,6 +65,21 @@ class QuibloTvApplication : Application(), Configuration.Provider {
         }
 
         beginSession()
+        followDebugSwitch()
+    }
+
+    /**
+     * Keeps the debugging server listening exactly while Settings says so (Ludeen).
+     *
+     * Started here rather than by the settings screen so a box that was left with it on is
+     * reachable after a restart, without anybody opening Settings first.
+     */
+    private fun followDebugSwitch() {
+        val settings: LudeenDeviceSettings = getKoin().get()
+        val server: LudeenDebugServer = getKoin().get()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            settings.debugEnabled.collect(server::sync)
+        }
     }
 
     /**

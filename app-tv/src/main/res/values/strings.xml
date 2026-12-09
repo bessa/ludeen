@@ -418,4 +418,9 @@ Make one on the page below — it is quicker on a phone than on a remote — the
     <string name="tv_settings_buffer_low">Low</string>
     <string name="tv_settings_buffer_balanced">Balanced</string>
     <string name="tv_settings_buffer_high">High</string>
+    <!-- Ludeen: remote debugging -->
+    <string name="tv_settings_device_heading">Debugging</string>
+    <string name="tv_settings_debug">Remote debugging</string>
+    <string name="tv_settings_debug_detail">Lets a computer on this network see what is playing, read the app&#8217;s log and change channel. Leave it off when you are not using it.</string>
+    <string name="tv_settings_debug_address">http://%1$s:%2$d · token %3$s</string>
 </resources>
