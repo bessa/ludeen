@@ -95,6 +95,8 @@ fun TvSearchScreen(
     /** Hands over the whole result list, so the shell can decide per item what opening means. */
     onOpen: (List<Channel>, Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** Left from the field, which has nothing to its left: back up to the bar (Ludeen). */
+    onExitLeft: () -> Unit = {},
     viewModel: SearchViewModel = koinViewModel(key = "tv-search"),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -126,6 +128,7 @@ fun TvSearchScreen(
         onClear = viewModel::clear,
         onResultVisible = viewModel::onResultVisible,
         modifier = modifier,
+        onExitLeft = onExitLeft,
     )
 }
 
@@ -150,6 +153,7 @@ internal fun TvSearchPanel(
     onClear: () -> Unit,
     onResultVisible: (Channel) -> Unit,
     modifier: Modifier = Modifier,
+    onExitLeft: () -> Unit = {},
 ) {
     // The ViewModel's, not this screen's. Opening the filters changes what is *queried* — live
     // channels are left out of an advanced search unless Settings keeps them — so the flag has
@@ -178,6 +182,7 @@ internal fun TvSearchPanel(
             onToggleIncludeLive = onToggleIncludeLive,
             onClear = onClear,
             onToggleAdvanced = { onToggleAdvanced(!isAdvanced) },
+            onExitLeft = onExitLeft,
         )
 
         Box(
@@ -252,6 +257,7 @@ internal fun ColumnScope.SearchHeader(
     onToggleIncludeLive: (Boolean) -> Unit,
     onClear: () -> Unit,
     onToggleAdvanced: () -> Unit,
+    onExitLeft: () -> Unit = {},
 ) {
     val fieldWidth by animateDpAsState(
         targetValue = if (isAdvanced) FIELD_WIDTH_ADVANCED else FIELD_WIDTH,
@@ -275,6 +281,7 @@ internal fun ColumnScope.SearchHeader(
             // answer is already on screen behind the keyboard by then.
             isLast = true,
             onExitRight = { runCatching { advancedFocus.requestFocus() } },
+            onExitLeft = onExitLeft,
             modifier = Modifier
                 .width(fieldWidth)
                 .onFocusChanged { isFieldFocused = it.isFocused }

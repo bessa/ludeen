@@ -112,6 +112,8 @@ fun TvTextField(
      * doing at all.
      */
     onExitRight: (() -> Unit)? = null,
+    /** The mirror of [onExitRight], under the same rule: only the search field opts in (Ludeen). */
+    onExitLeft: (() -> Unit)? = null,
 ) {
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -151,6 +153,7 @@ fun TvTextField(
             isPassword = isPassword,
             isLast = isLast,
             onExitRight = onExitRight,
+            onExitLeft = onExitLeft,
             stopEditing = stopEditing,
             modifier = modifier.focusRequester(anchor),
         )
@@ -161,6 +164,7 @@ fun TvTextField(
             isPassword = isPassword,
             onStartEditing = { isEditing = true },
             onExitRight = onExitRight,
+            onExitLeft = onExitLeft,
             modifier = modifier.focusRequester(anchor),
         )
     }
@@ -182,6 +186,7 @@ private fun RestingField(
     isPassword: Boolean,
     onStartEditing: () -> Unit,
     onExitRight: (() -> Unit)?,
+    onExitLeft: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -207,14 +212,15 @@ private fun RestingField(
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 // Only Right, and only where a field asked for it. Up and down are ordinary
                 // traversal here — there is no cursor to compete with them while resting.
-                if (event.key == Key.DirectionRight) {
-                    onExitRight?.let {
-                        it()
-                        true
-                    } ?: false
-                } else {
-                    false
+                val exit = when (event.key) {
+                    Key.DirectionRight -> onExitRight
+                    Key.DirectionLeft -> onExitLeft
+                    else -> null
                 }
+                exit?.let {
+                    it()
+                    true
+                } ?: false
             },
     ) {
         FieldText(value = value, label = label, isPassword = isPassword)
@@ -231,6 +237,7 @@ private fun EditingField(
     isPassword: Boolean,
     isLast: Boolean,
     onExitRight: (() -> Unit)?,
+    onExitLeft: (() -> Unit)?,
     stopEditing: (FieldExit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -296,6 +303,11 @@ private fun EditingField(
                     }
 
                     Key.DirectionRight -> onExitRight?.let {
+                        stopEditing(FieldExit(andThen = it))
+                        true
+                    } ?: false
+
+                    Key.DirectionLeft -> onExitLeft?.let {
                         stopEditing(FieldExit(andThen = it))
                         true
                     } ?: false

@@ -785,7 +785,18 @@ private fun TvShell(
                 ) {
                     tabState.SaveableStateProvider(TvTab.entries[selectedTab]) {
                         CompositionLocalProvider(LocalBackdropSink provides backdropSink) {
-                            TvTabContent(TvTab.entries[selectedTab], onOpen, onOpenChannel)
+                            TvTabContent(
+                                tab = TvTab.entries[selectedTab],
+                                onOpen = onOpen,
+                                onOpenChannel = onOpenChannel,
+                                // Left off the search field: up to the bar, on the tab before
+                                // Search, as Left on the bar itself would have done (Ludeen).
+                                onSearchExitLeft = {
+                                    val here = tabs.indexOfFirst { it.ordinal == selectedTab }
+                                    if (here > 0) onSelectTab(tabs[here - 1].ordinal)
+                                    barFocusRequester.tryRequestFocus()
+                                },
+                            )
                         }
                     }
                 }
@@ -822,10 +833,12 @@ private fun TvTabContent(
     tab: TvTab,
     onOpen: (List<Channel>, Int, WatchOrigin) -> Unit,
     onOpenChannel: (Channel) -> Unit,
+    onSearchExitLeft: () -> Unit = {},
 ) {
     when (tab) {
         TvTab.SEARCH -> TvSearchScreen(
             onOpen = { items, index -> onOpen(items, index, WatchOrigin.SEARCH) },
+            onExitLeft = onSearchExitLeft,
         )
 
         TvTab.LIVE -> TvLiveScreen(

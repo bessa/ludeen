@@ -524,6 +524,7 @@ fun TvPlayerScreen(
                         canStepEpisode = episode != null,
                         hasChannelList = (request as? TvPlaybackRequest.Live)?.queue?.isNotEmpty() == true,
                         isChannelListOpen = channelListOpen,
+                        isDeadChannelHeld = isDeadChannelHeld,
                     ),
                     actions = KeyActions(
                         // Nothing to control on a dead channel; the controls stay down.
@@ -944,6 +945,8 @@ internal data class KeyContext(
     val hasChannelList: Boolean = false,
     /** The channel list is up, and owns the remote. */
     val isChannelListOpen: Boolean = false,
+    /** A dead live channel whose error screen was cleared: OK retries it (Ludeen). */
+    val isDeadChannelHeld: Boolean = false,
 )
 
 /**
@@ -996,7 +999,7 @@ private fun handleOverlayKey(key: Key, context: KeyContext, actions: KeyActions)
         // reached at all — the guard in [handleKey] hands the arrows to focus, so a second
         // press steps from the transport row into the options row underneath it.
         // On a live channel down zaps instead (the mirror of up), so it is left to
-        // [handleTransportKey]. There the controls come up with OK (which also pauses) or
+        // [handleTransportKey]. There the controls come up with OK (which no longer pauses live) or
         // Menu/Info (which also cycles aspect).
         Key.DirectionDown -> if (context.canZap) {
             false
@@ -1035,9 +1038,21 @@ private fun handleOverlayKey(key: Key, context: KeyContext, actions: KeyActions)
 @Suppress("CyclomaticComplexMethod")
 private fun handleTransportKey(key: Key, context: KeyContext, actions: KeyActions): Boolean =
     when (key) {
+        // Live (Ludeen): OK only raises the controls — play/pause, source and audio are buttons
+        // there — so a press to see what is on never stops the channel. A dead channel held
+        // black still retries on OK, through [KeyActions.playPause].
+        Key.DirectionCenter, Key.Enter -> {
+            if (context.canZap && !context.isDeadChannelHeld) {
+                actions.showControls()
+            } else {
+                actions.playPause()
+            }
+            true
+        }
+
         // Pauses on the frame, without drawing the controls over it on a film; the badge says
         // it is paused. Live keeps the controls, which is where its channel name and clock are.
-        Key.DirectionCenter, Key.Enter, Key.MediaPlayPause -> {
+        Key.MediaPlayPause -> {
             actions.playPause()
             if (context.canZap) actions.showControls()
             true

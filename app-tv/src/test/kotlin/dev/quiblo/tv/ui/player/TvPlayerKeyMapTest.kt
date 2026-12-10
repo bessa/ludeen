@@ -116,11 +116,28 @@ class TvPlayerKeyMapTest {
     }
 
     @Test
-    fun `ok on a live channel still brings the controls with the pause`() {
+    fun `ok on a live channel brings the controls without pausing`() {
         assertTrue(press(Key.DirectionCenter, isSeekable = false, canZap = true))
+        assertTrue(press(Key.Enter, isSeekable = false, canZap = true))
+
+        assertEquals(0, playPauses)
+        assertEquals(2, controlsShown)
+    }
+
+    @Test
+    fun `the play pause key still pauses a live channel`() {
+        assertTrue(press(Key.MediaPlayPause, isSeekable = false, canZap = true))
 
         assertEquals(1, playPauses)
         assertEquals(1, controlsShown)
+    }
+
+    @Test
+    fun `ok on a held dead channel retries rather than raising the controls`() {
+        assertTrue(press(Key.DirectionCenter, isSeekable = false, canZap = true, isDeadChannelHeld = true))
+
+        assertEquals(1, playPauses)
+        assertEquals(0, controlsShown)
     }
 
     @Test
@@ -151,8 +168,8 @@ class TvPlayerKeyMapTest {
     }
 
     @Test
-    fun `centre plays and pauses whatever is on`() {
-        assertTrue(press(Key.DirectionCenter, isSeekable = false, canZap = true))
+    fun `centre plays and pauses a film`() {
+        assertTrue(press(Key.DirectionCenter, isSeekable = true, canZap = false))
         assertTrue(press(Key.Enter, isSeekable = true, canZap = false))
 
         assertEquals(2, playPauses)
@@ -196,6 +213,7 @@ class TvPlayerKeyMapTest {
         canStepEpisode: Boolean = false,
         hasChannelList: Boolean = false,
         isChannelListOpen: Boolean = false,
+        isDeadChannelHeld: Boolean = false,
     ) = handleKey(
         key = key,
         context = KeyContext(
@@ -207,6 +225,7 @@ class TvPlayerKeyMapTest {
             canStepEpisode = canStepEpisode,
             hasChannelList = hasChannelList,
             isChannelListOpen = isChannelListOpen,
+            isDeadChannelHeld = isDeadChannelHeld,
         ),
         actions = actions,
     )
