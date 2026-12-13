@@ -31,6 +31,7 @@ val tvRemoteModule: Module = module {
     single { LudeenDebugBridge() }
     single {
         LudeenDebugServer(
+            context = androidContext(),
             settings = get(),
             bridge = get(),
             channels = get(),

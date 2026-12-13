@@ -673,10 +673,25 @@ class BrowseViewModel(
                 // Last night's rows, drawn straight away. Everything below this line is minutes
                 // of arithmetic on a large account, and the whole reason the rows are kept is
                 // that a viewer should not watch an empty shelf while it happens.
-                emit(cachedExtraRows(sourceId))
+                val cached = cachedExtraRows(sourceId)
+                emit(cached)
                 metadataRepository.load()
+                // Ludeen: rows worked out in the last few hours are kept as they are. Rebuilding
+                // scans the whole catalogue (twice), which on a 100k-title account is half a
+                // minute of garbage-collector churn every time Home is opened, and the answer
+                // does not change between one opening and the next. A changed key still rebuilds.
+                var keepCached = cached.isNotEmpty() && feedRowCache.isFresh(sourceId, EXTRA_ROWS_MAX_AGE_MILLIS)
                 // No `distinctUntilChanged`: `apiKey` is a StateFlow and already conflates.
-                emitAll(metadataRepository.apiKey.map { buildExtraRows(sourceId) })
+                emitAll(
+                    metadataRepository.apiKey.map {
+                        if (keepCached) {
+                            keepCached = false
+                            cached
+                        } else {
+                            buildExtraRows(sourceId)
+                        }
+                    },
+                )
             }
         }
 
@@ -1285,6 +1300,9 @@ class BrowseViewModel(
     }
 
     private companion object {
+        /** How long Home's popular and suggestion rows are kept before the catalogue is scored again. */
+        const val EXTRA_ROWS_MAX_AGE_MILLIS = 6L * 60 * 60 * 1000
+
         /**
          * The two scopes that are a provider's catalogue rather than a list about the viewer.
          *

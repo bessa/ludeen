@@ -18,6 +18,8 @@
 
 package dev.quiblo.tv.remote
 
+import android.app.ActivityManager
+import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -61,6 +63,7 @@ import java.util.concurrent.TimeUnit
  */
 @Suppress("TooManyFunctions")
 class LudeenDebugServer(
+    private val context: Context,
     private val settings: LudeenDeviceSettings,
     private val bridge: LudeenDebugBridge,
     private val channels: ChannelRepository,
@@ -144,6 +147,7 @@ class LudeenDebugServer(
             "/status" -> Reply(OK, status())
             "/failures" -> Reply(OK, failures(), TEXT)
             "/logcat" -> Reply(OK, logcat(request.query), TEXT)
+            "/exits" -> Reply(OK, exits(), TEXT)
             "/channels" -> Reply(OK, searchChannels(request.query))
             "/diagnostics" -> diagnostics(request.query["on"])
             "/retry" -> requirePost(isPost) { onPlayer { it.controller.retry() } }
@@ -211,6 +215,32 @@ class LudeenDebugServer(
     private fun failures(): String =
         playbackLog.entries.value.joinToString(separator = "\n") { LudeenHttp.redact(it.reportText()) }
             .ifEmpty { "no playback failures recorded since the app started" }
+
+    /**
+     * How the app's last runs ended, as Android recorded them: a crash, a freeze (ANR), a kill for
+     * memory. `/logcat` only sees the running process, so this is the only way to read why the
+     * previous one died. ANR and native-crash records carry a trace, which is appended.
+     */
+    private fun exits(): String {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return "needs Android 11\n"
+        val am = context.getSystemService(ActivityManager::class.java)
+        val infos = am.getHistoricalProcessExitReasons(context.packageName, 0, MAX_EXITS)
+        if (infos.isEmpty()) return "no exits recorded\n"
+        return infos.joinToString(separator = "\n\n") { info ->
+            val trace = runCatching {
+                info.traceInputStream?.bufferedReader()?.use { it.readText().take(MAX_TRACE_CHARS) }
+            }.getOrNull()
+            buildString {
+                append(java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.ROOT).format(info.timestamp))
+                append("  reason=").append(info.reason)
+                append(" status=").append(info.status)
+                append(" importance=").append(info.importance)
+                append(" pss=").append(info.pss / KIB).append("MB rss=").append(info.rss / KIB).append("MB\n")
+                append("  ").append(info.description.orEmpty())
+                if (!trace.isNullOrEmpty()) append("\n").append(trace)
+            }
+        }.let(LudeenHttp::redact) + "\n"
+    }
 
     /** This process's own log. Android lets an app read its own lines without any permission. */
     private fun logcat(query: Map<String, String>): String {
@@ -319,6 +349,9 @@ class LudeenDebugServer(
         private const val MAIN_WAIT_SECONDS = 5L
         private const val LOGCAT_WAIT_SECONDS = 5L
         private const val DEFAULT_LOG_LINES = 300
+        private const val MAX_EXITS = 10
+        private const val MAX_TRACE_CHARS = 20_000
+        private const val KIB = 1024
         private const val MAX_LOG_LINES = 5_000
         private const val DEFAULT_SEARCH_LIMIT = 20
         private const val MAX_SEARCH_LIMIT = 200
@@ -341,6 +374,7 @@ class LudeenDebugServer(
             GET  /diagnostics[?on=1|0]      the playback info snapshot; on=1 starts sampling
             GET  /failures                  the playback log (last 20 failures)
             GET  /logcat?lines=300&grep=x   this app's own log
+            GET  /exits                     how the last runs ended (crash, ANR, low memory) + traces
             GET  /channels?q=name&kind=live search the catalogue; ids are for /open
             POST /open?channel=<id>         play a channel
             POST /zap?by=1|-1               next or previous channel in the list

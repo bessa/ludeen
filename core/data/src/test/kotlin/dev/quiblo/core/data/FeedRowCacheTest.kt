@@ -56,6 +56,17 @@ class FeedRowCacheTest {
         assertEquals(listOf("c"), row.map { it.stableKey })
     }
 
+    @Test
+    fun `rows are fresh only while the newest one is younger than the limit`() = runTest {
+        assertEquals(false, repository.isFresh(SOURCE_ID, maxAgeMillis = 1_000))
+
+        repository.replace(SOURCE_ID, FeedRowId.POPULAR_MOVIES, listOf(entry("a", rank = 1)))
+        assertEquals(true, repository.isFresh(SOURCE_ID, maxAgeMillis = 1_000))
+
+        val later = FeedRowCacheRepository(dao = dao, profiles = fakeProfiles(), now = { NOW + 1_000 })
+        assertEquals(false, later.isFresh(SOURCE_ID, maxAgeMillis = 1_000))
+    }
+
     /** A place with no title behind it is remembered too — that is what an unavailable tile is. */
     @Test
     fun `a ranking remembers the places this provider cannot fill`() = runTest {

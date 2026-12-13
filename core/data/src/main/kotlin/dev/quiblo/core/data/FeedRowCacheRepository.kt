@@ -141,6 +141,19 @@ class FeedRowCacheRepository(
         )
     }
 
+    /**
+     * Whether this viewer's rows for [sourceId] were worked out less than [maxAgeMillis] ago.
+     *
+     * The newest stamp counts: a ranking is restamped every time it is rebuilt, so one fresh row
+     * means the whole set was built then. No rows at all is never fresh — a new profile, or a
+     * catalogue refresh that cleared them, has to be worked out.
+     */
+    suspend fun isFresh(sourceId: Long, maxAgeMillis: Long): Boolean {
+        val newest = dao.rowsFor(profiles.activeProfileId, sourceId).maxOfOrNull { it.builtAtEpochMillis }
+            ?: return false
+        return now() - newest in 0 until maxAgeMillis
+    }
+
     /** Forgets everything for a source, for when the catalogue underneath it has been replaced. */
     suspend fun clearForSource(sourceId: Long) = dao.clearForSource(sourceId)
 
