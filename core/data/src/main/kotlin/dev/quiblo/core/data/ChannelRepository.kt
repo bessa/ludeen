@@ -707,7 +707,10 @@ class ChannelRepository(
     }
 
     private suspend fun fetchVodDetails(channel: Channel): VodDetailsResult {
-        val vodId = channel.providerStreamId ?: return VodDetailsResult.Failure(SourceError.NotFound)
+        // Films stored before their id was kept carry it only in their tag (Ludeen).
+        val vodId = channel.providerStreamId
+            ?: channel.tvgId?.takeIf { it.startsWith(XTREAM_VOD_TAG) }?.removePrefix(XTREAM_VOD_TAG)
+            ?: return VodDetailsResult.Failure(SourceError.NotFound)
         val sourceDao = sourceDao ?: return VodDetailsResult.Failure(SourceError.NotFound)
         val source = sourceDao.findById(channel.sourceId)?.toDomain()
             ?: return VodDetailsResult.Failure(SourceError.UnreachableHost)
@@ -741,6 +744,9 @@ class ChannelRepository(
     private val vodCache = ConcurrentHashMap<String, VodDetails>()
 
     private companion object {
+        /** The tag the Xtream source gives a film, ahead of its id. */
+        const val XTREAM_VOD_TAG = "xtream-vod-"
+
         /** How long a live channel's variants are remembered (Ludeen). */
         const val LIVE_VARIANTS_TTL_MILLIS = 3L * 60L * 1000L
 

@@ -472,6 +472,9 @@ class XtreamSource internal constructor(
                     streamUrl = XtreamUrl.vodLocator(id, dto.containerExtension.orEmpty()),
                     kind = MediaKind.VOD,
                     tvgId = "xtream-vod-$id",
+                    // What get_vod_info is asked by. Never set for films before (Ludeen), so a
+                    // film's detail screen showed no plot, subtitles or trailer from the panel.
+                    providerStreamId = id,
                     logoUrl = dto.streamIcon,
                     groupTitle = categories.titleFor(dto.categoryId),
                     categoryIndex = categories.indexFor(dto.categoryId),
