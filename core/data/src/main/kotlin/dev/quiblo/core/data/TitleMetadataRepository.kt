@@ -58,6 +58,18 @@ class TitleMetadataRepository(
     private val elcinema: ElcinemaClient? = null,
 ) {
 
+    /**
+     * The YouTube id of the trailer TMDB lists for [metadata]'s title, or null (Ludeen).
+     *
+     * Needs a key and an answer that carried TMDB's id: elCinema answers and rows cached before
+     * the id was kept have none, and get no trailer until they are fetched again.
+     */
+    suspend fun trailerFor(metadata: TitleMetadata?, kind: MediaKind): String? {
+        val key = keyStore.apiKey.value?.takeIf { it.isNotBlank() } ?: return null
+        val id = metadata?.tmdbId ?: return null
+        return client.trailer(key, if (kind == MediaKind.SERIES) TmdbKind.SERIES else TmdbKind.MOVIE, id)
+    }
+
     /** Null while no key is configured, which the settings screen renders as "off". */
     val apiKey: StateFlow<String?> = keyStore.apiKey
 
@@ -503,6 +515,7 @@ private fun TitleMetadataEntity.toMetadata() = TitleMetadata(
     originalLanguage = originalLanguage,
     popularity = popularity,
     isPartial = isPartial,
+    tmdbId = tmdbId,
 )
 
 private fun TitleMetadata.toEntity(identity: TitleIdentity, kind: String, fetchedAt: Long) = TitleMetadataEntity(
@@ -521,6 +534,7 @@ private fun TitleMetadata.toEntity(identity: TitleIdentity, kind: String, fetche
     runtimeMinutes = runtimeMinutes,
     originalLanguage = originalLanguage,
     popularity = popularity,
+    tmdbId = tmdbId,
     fetchedAtEpochMillis = fetchedAt,
     isMiss = false,
     isPartial = isPartial,

@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Theaters
 import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.outlined.ThumbDown
@@ -60,6 +61,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.quiblo.core.data.MetadataRefresh
 import dev.quiblo.core.data.ScanRefusal
@@ -73,6 +75,7 @@ import dev.quiblo.feature.vod.MovieDetailViewModel
 import dev.quiblo.tv.R
 import dev.quiblo.tv.ui.common.AmbientRequest
 import dev.quiblo.tv.ui.common.LocalAmbientSink
+import dev.quiblo.tv.ui.common.playTrailer
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -305,6 +308,17 @@ private fun Loaded(
                                 onClick = { onPlay(null) },
                                 isPrimary = true,
                                 modifier = Modifier.focusRequester(firstAction),
+                                onFocus = onScrollToTop,
+                            )
+                        }
+
+                        // Beside Play, where a viewer deciding whether to watch looks (Ludeen).
+                        state.trailerYoutubeId?.let { trailer ->
+                            val context = LocalContext.current
+                            DetailButton(
+                                icon = Icons.Filled.Theaters,
+                                label = stringResource(R.string.tv_detail_trailer),
+                                onClick = { context.playTrailer(trailer) },
                                 onFocus = onScrollToTop,
                             )
                         }

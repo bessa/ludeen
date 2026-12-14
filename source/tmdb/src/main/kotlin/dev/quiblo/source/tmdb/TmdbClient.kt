@@ -23,6 +23,8 @@ import dev.quiblo.source.tmdb.dto.MovieDetailsDto
 import dev.quiblo.source.tmdb.dto.SearchResponse
 import dev.quiblo.source.tmdb.dto.SearchResult
 import dev.quiblo.source.tmdb.dto.TvDetailsDto
+import dev.quiblo.source.tmdb.dto.VideosResponse
+import dev.quiblo.source.tmdb.dto.bestTrailerKey
 import dev.quiblo.source.tmdb.dto.releaseYear
 import dev.quiblo.source.tmdb.dto.titleOrName
 import dev.quiblo.source.tmdb.dto.toMetadata
@@ -195,6 +197,20 @@ class TmdbClient(
         }
 
     /** True when the key is accepted, for the settings screen to report. */
+    /**
+     * The YouTube id of [tmdbId]'s trailer, or null for none or no answer (Ludeen).
+     *
+     * Asked only when a detail screen opens on a film whose panel names no trailer, so it is
+     * one request per screen and never part of a scan.
+     */
+    suspend fun trailer(apiKey: String, kind: TmdbKind, tmdbId: Int): String? =
+        when (val reply = fetch(apiKey, "/${kind.detailsPath}/$tmdbId/videos") {
+            parameter("include_video_language", "en,ar,fr,null")
+        }) {
+            is Reply.Failed -> null
+            is Reply.Body -> reply.decode<VideosResponse>()?.bestTrailerKey()
+        }
+
     suspend fun validate(apiKey: String): Boolean =
         fetch(apiKey, "/configuration") is Reply.Body
 

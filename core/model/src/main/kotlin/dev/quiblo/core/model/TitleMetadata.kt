@@ -77,6 +77,8 @@ data class TitleMetadata(
      * which upgrades it in place on first open.
      */
     val isPartial: Boolean = false,
+    /** The service's own id for the title, when the answer carried one — what a trailer is looked up by. */
+    val tmdbId: Int? = null,
 ) {
     val isEmpty: Boolean
         get() = overview.isNullOrBlank() &&

@@ -55,6 +55,8 @@ sealed interface MovieDetailUiState {
         val resumePositionMillis: Long = 0L,
         /** From TMDB, when the user has enabled it and a match was found. */
         val metadata: TitleMetadata? = null,
+        /** The trailer's YouTube id: the panel's own, else TMDB's (Ludeen). Null hides the button. */
+        val trailerYoutubeId: String? = null,
         /**
          * What the last press of refresh did, or null.
          *
@@ -222,7 +224,9 @@ class MovieDetailViewModel(
             observeVersions(channel)
 
             val details = (channelRepository.getVodDetails(channelId) as? VodDetailsResult.Success)?.details
-            (_uiState.value as? MovieDetailUiState.Ready)?.let { _uiState.value = it.copy(details = details) }
+            (_uiState.value as? MovieDetailUiState.Ready)?.let {
+                _uiState.value = it.copy(details = details, trailerYoutubeId = details?.trailerYoutubeId)
+            }
 
             // Fetched after the provider's own details rather than alongside: the screen is
             // already complete without it, and enrichment must never be what a viewer waits
@@ -237,6 +241,14 @@ class MovieDetailViewModel(
                     // before would report "no key" on every cold open of this screen.
                     canRefreshMetadata = metadataRepository.isEnabled,
                 )
+            }
+
+            // The panel's trailer wins; TMDB is asked only for a film the panel names none for.
+            if (details?.trailerYoutubeId == null) {
+                val trailer = metadataRepository.trailerFor(metadata, MediaKind.VOD) ?: return@launch
+                (_uiState.value as? MovieDetailUiState.Ready)?.let {
+                    _uiState.value = it.copy(trailerYoutubeId = trailer)
+                }
             }
         }
     }

@@ -402,4 +402,6 @@
     <string name="tv_vod_title_count">%1$d عنوانًا</string>
     <string name="tv_settings_elcinema">العناوين العربية من السينما.كوم</string>
     <string name="tv_settings_elcinema_detail">الملصقات والقصة والممثلون للأفلام والمسلسلات العربية التي لا يعرفها TMDB، من elcinema.com. يُطلب فقط للعنوان الذي تتوقف عنده.</string>
+    <string name="tv_detail_trailer">الإعلان</string>
+    <string name="tv_detail_trailer_no_app">لا يوجد تطبيق لتشغيل إعلانات يوتيوب. ثبّت SmartTube.</string>
 </resources>

@@ -482,6 +482,12 @@ internal data class VodInfoDto(
      */
     @Serializable(FlexibleSubtitleListSerializer::class)
     val subtitles: List<XtreamSubtitle> = emptyList(),
+    /** A YouTube id or link, on the panels that have one (Ludeen). */
+    @SerialName("youtube_trailer")
+    @Serializable(FlexibleStringSerializer::class)
+    val youtubeTrailer: String? = null,
+    @Serializable(FlexibleStringSerializer::class)
+    val trailer: String? = null,
 ) {
     /** Panels use either key for the same field, and some send both with one blank. */
     val effectivePlot: String? get() = plot?.takeIf { it.isNotBlank() }

@@ -45,4 +45,6 @@ data class VodDetails(
      * viewer can also point the player at one of their own.
      */
     val subtitles: List<SubtitleFile> = emptyList(),
+    /** The YouTube id of the trailer the panel names for this film, when it names one (Ludeen). */
+    val trailerYoutubeId: String? = null,
 )

@@ -32,6 +32,7 @@ import dev.quiblo.core.model.SourceKind
 import dev.quiblo.core.model.SubtitleFile
 import dev.quiblo.core.model.SubtitleOrigin
 import dev.quiblo.core.model.VodDetails
+import dev.quiblo.core.model.youtubeIdFrom
 import dev.quiblo.core.model.releaseYearIn
 import dev.quiblo.source.api.AccountHealth
 import dev.quiblo.source.api.CredentialStore
@@ -611,6 +612,8 @@ class XtreamSource internal constructor(
                     subtitles = result.value.info?.subtitles
                         .orEmpty()
                         .map { it.toSubtitleFile(base) },
+                    trailerYoutubeId = youtubeIdFrom(result.value.info?.youtubeTrailer)
+                        ?: youtubeIdFrom(result.value.info?.trailer),
                 ),
             )
         }

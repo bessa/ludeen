@@ -85,6 +85,7 @@ internal data class GenreListResponse(val genres: List<GenreDto> = emptyList())
 
 @Serializable
 internal data class MovieDetailsDto(
+    val id: Int? = null,
     val overview: String? = null,
     val genres: List<GenreDto> = emptyList(),
     @SerialName("vote_average") val voteAverage: Double? = null,
@@ -110,6 +111,7 @@ internal data class MovieDetailsDto(
  */
 @Serializable
 internal data class TvDetailsDto(
+    val id: Int? = null,
     val overview: String? = null,
     val genres: List<GenreDto> = emptyList(),
     @SerialName("vote_average") val voteAverage: Double? = null,
@@ -179,6 +181,7 @@ internal fun MovieDetailsDto.toMetadata(): TitleMetadata = TitleMetadata(
     runtimeMinutes = runtime?.takeIf { it > 0 },
     originalLanguage = originalLanguage?.takeIf { it.isNotBlank() },
     popularity = popularity?.takeIf { it > 0.0 },
+    tmdbId = id,
 )
 
 /**
@@ -204,6 +207,7 @@ internal fun TvDetailsDto.toMetadata(): TitleMetadata = TitleMetadata(
     runtimeMinutes = null,
     originalLanguage = originalLanguage?.takeIf { it.isNotBlank() },
     popularity = popularity?.takeIf { it > 0.0 },
+    tmdbId = id,
 )
 
 /**
@@ -279,3 +283,30 @@ private fun MovieDetailsDto.certificate(): String? {
 
 private const val TOP_CAST_COUNT = 5
 private const val PREFERRED_CERTIFICATE_COUNTRY = "US"
+
+/** `/movie/{id}/videos` (Ludeen). */
+@Serializable
+internal data class VideosResponse(val results: List<VideoDto> = emptyList())
+
+@Serializable
+internal data class VideoDto(
+    val key: String? = null,
+    val site: String? = null,
+    val type: String? = null,
+    val official: Boolean? = null,
+    @SerialName("iso_639_1") val language: String? = null,
+)
+
+/**
+ * The YouTube trailer worth playing: a trailer before a teaser, an official one before a fan
+ * upload, English before Arabic before French before the rest.
+ */
+internal fun VideosResponse.bestTrailerKey(): String? = results
+    .filter { it.site.equals("YouTube", ignoreCase = true) && !it.key.isNullOrBlank() }
+    .filter { it.type == "Trailer" || it.type == "Teaser" }
+    .sortedWith(
+        compareBy<VideoDto> { if (it.type == "Trailer") 0 else 1 }
+            .thenBy { if (it.official == true) 0 else 1 }
+            .thenBy { when (it.language) { "en" -> 0; "ar" -> 1; "fr" -> 2; else -> 3 } },
+    )
+    .firstOrNull()?.key
