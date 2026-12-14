@@ -31,7 +31,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +42,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -78,8 +82,13 @@ fun TvCategoryRail(
      */
     onFocusCategory: ((String?) -> Unit)? = null,
     width: Dp = RAIL_WIDTH,
+    /** Scroll position, for a screen that brings the remote back to the selected row (Ludeen). */
+    state: LazyListState = rememberLazyListState(),
+    /** Attached to the selected row, so Back from a list can land on it (Ludeen). */
+    selectedFocusRequester: FocusRequester? = null,
 ) {
     LazyColumn(
+        state = state,
         modifier = modifier
             .width(width)
             .fillMaxHeight()
@@ -96,6 +105,11 @@ fun TvCategoryRail(
                 isSelected = selectedCategory == null,
                 onClick = { onSelect(null) },
                 onFocused = onFocusCategory?.let { { it(null) } },
+                modifier = if (selectedCategory == null && selectedFocusRequester != null) {
+                    Modifier.focusRequester(selectedFocusRequester)
+                } else {
+                    Modifier
+                },
             )
         }
 
@@ -109,6 +123,11 @@ fun TvCategoryRail(
                 // a renamed category still filters on what the panel calls it.
                 onClick = { onSelect(category.title) },
                 onFocused = onFocusCategory?.let { { it(category.title) } },
+                modifier = if (selectedCategory == category.title && selectedFocusRequester != null) {
+                    Modifier.focusRequester(selectedFocusRequester)
+                } else {
+                    Modifier
+                },
             )
         }
     }
@@ -121,6 +140,7 @@ private fun RailRow(
     isSelected: Boolean,
     onClick: () -> Unit,
     onFocused: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
@@ -129,7 +149,7 @@ private fun RailRow(
     }
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .background(
                 color = if (isSelected) Color.White.copy(alpha = 0.16f) else Color.Transparent,

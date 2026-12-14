@@ -251,6 +251,8 @@ private fun ReportBackdrop(lookup: PreviewLookup?, posters: Map<String, String>)
         backdrop == null && !lookup.settled -> emptyList()
         else -> listOfNotNull(
             backdrop,
+            // Ludeen: elCinema's poster is the studio's, larger and cleaner than a panel's copy.
+            metadata?.posterUrl?.takeIf { "elcinema.com/" in it },
             // A poster cropped to a letterbox is a forehead, so only when there is no still.
             lookup.tile.artworkUrl,
             posters[lookup.tile.lookupKey],

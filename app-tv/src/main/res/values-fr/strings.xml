@@ -394,4 +394,6 @@ Créez-en une sur la page ci-dessous — c\'est plus rapide sur un téléphone q
     <string name="tv_vod_category_all">Tout</string>
     <string name="tv_vod_category_empty">Rien dans cette catégorie</string>
     <string name="tv_vod_title_count">%1$d titres</string>
+    <string name="tv_settings_elcinema">Titres arabes depuis elCinema</string>
+    <string name="tv_settings_elcinema_detail">Affiches, résumés et distribution des films et séries arabes que TMDB ne connaît pas, depuis elcinema.com. Demandé seulement pour le titre sur lequel vous vous arrêtez.</string>
 </resources>

@@ -58,6 +58,7 @@ import dev.quiblo.source.api.MediaSource
 import dev.quiblo.source.api.PanelBlockStore
 import dev.quiblo.source.iptvorg.IptvOrgClient
 import dev.quiblo.source.m3u.M3uSource
+import dev.quiblo.source.tmdb.ElcinemaClient
 import dev.quiblo.source.tmdb.TmdbClient
 import dev.quiblo.source.xtream.createXtreamSource
 import io.ktor.client.HttpClient
@@ -191,7 +192,8 @@ val dataModule: Module = module {
         )
     }
     single { TmdbClient(get<HttpClient>()) }
-    single { TitleMetadataRepository(get(), get(), get()) }
+    single { ElcinemaClient(get<HttpClient>()) }
+    single { TitleMetadataRepository(get(), get(), get(), elcinema = get<ElcinemaClient>()) }
     single { IptvOrgClient(get<HttpClient>()) }
     single { ChannelLogoRepository(client = get(), store = get(), dao = get(), profiles = get()) }
     // Named for the same reason `SearchRepository` above is: both end in a dispatcher and a

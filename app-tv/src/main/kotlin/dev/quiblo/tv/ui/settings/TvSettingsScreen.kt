@@ -169,6 +169,7 @@ fun TvSettingsScreen(
     val playerSettings by viewModel.playerSettings.collectAsStateWithLifecycle()
     val channelLogosEnabled by viewModel.channelLogosEnabled.collectAsStateWithLifecycle()
     val tmdbApiKey by viewModel.tmdbApiKey.collectAsStateWithLifecycle()
+    val elcinemaEnabled by viewModel.elcinemaEnabled.collectAsStateWithLifecycle()
     val tmdbCheck by viewModel.tmdbCheck.collectAsStateWithLifecycle()
     val categoryKind by viewModel.selectedCategoryKind.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
@@ -636,6 +637,20 @@ fun TvSettingsScreen(
 
             // TMDB's terms require this sentence, close to verbatim, wherever their data appears.
             item { Attribution(stringResource(R.string.tv_settings_tmdb_attribution)) }
+
+            // Ludeen: Arabic films and series TMDB does not know, from elCinema. No key needed.
+            item {
+                OptionRow(
+                    label = stringResource(R.string.tv_settings_elcinema),
+                    description = stringResource(R.string.tv_settings_elcinema_detail),
+                    options = listOf(false, true),
+                    selected = elcinemaEnabled,
+                    labelFor = {
+                        stringResource(if (it) R.string.tv_settings_on else R.string.tv_settings_off)
+                    },
+                    onSelect = viewModel::setElcinemaEnabled,
+                )
+            }
 
             // Only with a key, because without one there is nothing to ask and the control would
             // be the sort of button that does nothing this project has already deleted nine of.

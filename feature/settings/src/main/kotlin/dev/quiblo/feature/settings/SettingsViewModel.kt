@@ -212,6 +212,14 @@ class SettingsViewModel(
         channelLogoRepository.setEnabled(enabled)
     }
 
+    /** Arabic titles from elCinema (Ludeen): on unless switched off. */
+    val elcinemaEnabled: StateFlow<Boolean> = metadataRepository.elcinemaEnabled
+        ?: MutableStateFlow(false).asStateFlow()
+
+    fun setElcinemaEnabled(enabled: Boolean) = viewModelScope.launch {
+        metadataRepository.setElcinemaEnabled(enabled)
+    }
+
     /** The saved TMDB key, or null when the feature is off. */
     val tmdbApiKey: StateFlow<String?> = metadataRepository.apiKey
 

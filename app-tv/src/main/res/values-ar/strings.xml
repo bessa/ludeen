@@ -400,4 +400,6 @@
     <string name="tv_vod_category_all">الكل</string>
     <string name="tv_vod_category_empty">لا شيء في هذه الفئة</string>
     <string name="tv_vod_title_count">%1$d عنوانًا</string>
+    <string name="tv_settings_elcinema">العناوين العربية من السينما.كوم</string>
+    <string name="tv_settings_elcinema_detail">الملصقات والقصة والممثلون للأفلام والمسلسلات العربية التي لا يعرفها TMDB، من elcinema.com. يُطلب فقط للعنوان الذي تتوقف عنده.</string>
 </resources>

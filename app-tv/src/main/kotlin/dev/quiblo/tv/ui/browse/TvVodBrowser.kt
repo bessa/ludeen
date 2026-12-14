@@ -18,6 +18,7 @@
 
 package dev.quiblo.tv.ui.browse
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,6 +37,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -73,10 +77,12 @@ import dev.quiblo.feature.browse.di.browseParams
 import dev.quiblo.tv.R
 import dev.quiblo.tv.ui.common.AmbientRequest
 import dev.quiblo.tv.ui.common.LocalAmbientSink
+import dev.quiblo.tv.ui.common.LocalTvBarFocus
 import dev.quiblo.tv.ui.common.LocalTvReturn
 import dev.quiblo.tv.ui.common.insistOnFocus
 import dev.quiblo.tv.ui.live.TvCategoryRail
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 /**
@@ -143,13 +149,40 @@ fun TvVodBrowser(
     }
     val count = selected?.itemCount ?: state.categories.sumOf { it.itemCount }.takeIf { it > 0 }
 
+    /*
+     * Back walks up a level at a time (Ludeen): from a title to its category in the rail, from
+     * the rail to this tab on the bar, and only from the bar does the shell's Back go Home.
+     * Registered after the shell's handler, so while enabled it is the one that answers.
+     */
+    val hasRail = state.categories.size > 1
+    val railState = rememberLazyListState()
+    val railSelected = remember { FocusRequester() }
+    val focusBar = LocalTvBarFocus.current
+    val scope = rememberCoroutineScope()
+    var listHasFocus by remember { mutableStateOf(false) }
+    var railHasFocus by remember { mutableStateOf(false) }
+    BackHandler(enabled = listHasFocus) {
+        if (!hasRail) {
+            focusBar()
+            return@BackHandler
+        }
+        val row = state.selectedCategory
+            ?.let { wanted -> state.categories.indexOfFirst { it.title == wanted } + 1 }
+            ?.takeIf { it > 0 } ?: 0
+        scope.launch {
+            if (railState.layoutInfo.visibleItemsInfo.none { it.index == row }) railState.scrollToItem(row)
+            railSelected.insistOnFocus()
+        }
+    }
+    BackHandler(enabled = railHasFocus) { focusBar() }
+
     Row(
         modifier = modifier.fillMaxSize(),
         horizontalArrangement = Arrangement.spacedBy(PANE_GAP),
     ) {
         // Only when there is a choice to make: a provider with one category, or a catalogue whose
         // categories the viewer collapsed in Settings, gets the room for its titles instead.
-        if (state.categories.size > 1) {
+        if (hasRail) {
             TvCategoryRail(
                 categories = state.categories,
                 selectedCategory = state.selectedCategory,
@@ -160,13 +193,17 @@ fun TvVodBrowser(
                 allLabel = allLabel,
                 onFocusCategory = { pending = PendingCategory(it) },
                 width = RAIL_WIDTH,
+                state = railState,
+                selectedFocusRequester = railSelected,
+                modifier = Modifier.onFocusChanged { railHasFocus = it.hasFocus },
             )
         }
 
         Column(
             modifier = Modifier
                 .width(LIST_WIDTH)
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .onFocusChanged { listHasFocus = it.hasFocus },
         ) {
             Text(
                 text = heading,

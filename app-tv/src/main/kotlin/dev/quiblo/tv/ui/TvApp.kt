@@ -91,6 +91,7 @@ import dev.quiblo.tv.ui.browse.TvPosterRows
 import dev.quiblo.tv.ui.common.AmbientRequest
 import dev.quiblo.tv.ui.common.LocalAmbientSink
 import dev.quiblo.tv.ui.common.LocalBackdropSink
+import dev.quiblo.tv.ui.common.LocalTvBarFocus
 import dev.quiblo.tv.ui.common.LocalTvReturn
 import dev.quiblo.tv.ui.common.TvBackdrop
 import dev.quiblo.tv.ui.common.TvReturnSignal
@@ -784,7 +785,10 @@ private fun TvShell(
                         .focusGroup(),
                 ) {
                     tabState.SaveableStateProvider(TvTab.entries[selectedTab]) {
-                        CompositionLocalProvider(LocalBackdropSink provides backdropSink) {
+                        CompositionLocalProvider(
+                            LocalBackdropSink provides backdropSink,
+                            LocalTvBarFocus provides { barFocusRequester.tryRequestFocus() },
+                        ) {
                             TvTabContent(
                                 tab = TvTab.entries[selectedTab],
                                 onOpen = onOpen,

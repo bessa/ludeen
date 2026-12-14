@@ -73,8 +73,19 @@ class TmdbKeyStore(
     /** Null when unset, which is also what "the feature is off" means. */
     val apiKey: StateFlow<String?> = _apiKey.asStateFlow()
 
+    private val _elcinemaEnabled = MutableStateFlow(true)
+
+    /** Whether Arabic titles are looked up on elCinema (Ludeen). Not a secret; kept here beside the key. */
+    val elcinemaEnabled: StateFlow<Boolean> = _elcinemaEnabled.asStateFlow()
+
     suspend fun load() = withContext(ioDispatcher) {
         _apiKey.value = preferences.getString(KEY_API, null)?.takeIf { it.isNotBlank() }
+        _elcinemaEnabled.value = preferences.getBoolean(KEY_ELCINEMA, true)
+    }
+
+    suspend fun setElcinemaEnabled(enabled: Boolean) = withContext(ioDispatcher) {
+        preferences.edit().putBoolean(KEY_ELCINEMA, enabled).apply()
+        _elcinemaEnabled.value = enabled
     }
 
     suspend fun set(apiKey: String?) = withContext(ioDispatcher) {
@@ -88,5 +99,6 @@ class TmdbKeyStore(
     private companion object {
         const val FILE_NAME = "quiblo_tmdb"
         const val KEY_API = "tmdb_api_key"
+        const val KEY_ELCINEMA = "elcinema_enabled"
     }
 }

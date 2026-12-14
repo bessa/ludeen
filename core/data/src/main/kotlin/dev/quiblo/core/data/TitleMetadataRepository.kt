@@ -24,6 +24,7 @@ import dev.quiblo.core.datastore.TmdbKeyStore
 import dev.quiblo.core.model.AuthorLabel
 import dev.quiblo.core.model.MediaKind
 import dev.quiblo.core.model.TitleMetadata
+import dev.quiblo.source.tmdb.ElcinemaClient
 import dev.quiblo.source.tmdb.NO_YEAR
 import dev.quiblo.source.tmdb.TitleIdentity
 import dev.quiblo.source.tmdb.TmdbAnswer
@@ -53,12 +54,21 @@ class TitleMetadataRepository(
     private val keyStore: TmdbKeyStore,
     private val dao: TitleMetadataDao,
     private val now: () -> Long = System::currentTimeMillis,
+    /** Arabic titles TMDB cannot describe (Ludeen). Null in tests and wherever it is not wired. */
+    private val elcinema: ElcinemaClient? = null,
 ) {
 
     /** Null while no key is configured, which the settings screen renders as "off". */
     val apiKey: StateFlow<String?> = keyStore.apiKey
 
-    val isEnabled: Boolean get() = !keyStore.apiKey.value.isNullOrBlank()
+    val isEnabled: Boolean get() = !keyStore.apiKey.value.isNullOrBlank() || isElcinemaEnabled
+
+    /** Whether Arabic titles are looked up on elCinema. On unless switched off in Settings. */
+    val elcinemaEnabled: StateFlow<Boolean>? get() = elcinema?.let { keyStore.elcinemaEnabled }
+
+    private val isElcinemaEnabled: Boolean get() = elcinema != null && keyStore.elcinemaEnabled.value
+
+    suspend fun setElcinemaEnabled(enabled: Boolean) = keyStore.setElcinemaEnabled(enabled)
 
     /**
      * Everything TMDB knows about [title], or null.
@@ -71,8 +81,51 @@ class TitleMetadataRepository(
      * score and no cast. Those are upgraded in place on first open rather than left beside
      * a second row for the same title.
      */
-    suspend fun forTitle(title: String, kind: MediaKind): TitleMetadata? =
-        cachedOrFetched(title, kind, acceptPartial = false)
+    suspend fun forTitle(title: String, kind: MediaKind): TitleMetadata? {
+        val answer = if (keyStore.apiKey.value.isNullOrBlank()) TmdbAnswer.NoMatch else answerFor(title, kind, false)
+        return when (answer) {
+            is TmdbAnswer.Found -> answer.metadata
+            // Only after TMDB has said it holds nothing, so a refusal is not turned into a
+            // second website's guess.
+            TmdbAnswer.NoMatch -> elcinemaFor(title, kind)
+            is TmdbAnswer.Refused -> null
+        }
+    }
+
+    /**
+     * elCinema's answer for an Arabic [title], cached like TMDB's under its own key.
+     *
+     * Detail and preview only — never the catalogue scan or the poster tiles, which would walk
+     * thousands of titles through somebody else's website.
+     */
+    private suspend fun elcinemaFor(title: String, kind: MediaKind): TitleMetadata? {
+        val client = elcinema?.takeIf { isElcinemaEnabled } ?: return null
+        val tmdbKind = kind.toTmdbKind() ?: return null
+        val identity = title.elcinemaIdentity() ?: return null
+        val cached = dao.find(identity.searchTitle, kind.name, identity.year)
+            ?.takeIf { now() - it.fetchedAtEpochMillis < CACHE_TTL_MILLIS && !it.isPartial }
+        if (cached != null) return if (cached.isMiss) null else cached.toMetadata()
+
+        val year = identity.year.takeIf { it != NO_YEAR }
+        return when (val answer = client.lookup(title, tmdbKind, year, full = true)) {
+            is TmdbAnswer.Found -> answer.metadata.also {
+                dao.upsert(it.toEntity(identity, kind.name, now()))
+            }
+            TmdbAnswer.NoMatch -> {
+                dao.upsert(
+                    TitleMetadataEntity(
+                        searchTitle = identity.searchTitle,
+                        kind = kind.name,
+                        year = identity.year,
+                        fetchedAtEpochMillis = now(),
+                        isMiss = true,
+                    ),
+                )
+                null
+            }
+            is TmdbAnswer.Refused -> null
+        }
+    }
 
     /**
      * What a poster tile needs: a score, and artwork for the very common case of a provider
@@ -114,7 +167,14 @@ class TitleMetadataRepository(
      * Does not touch the network.
      */
     suspend fun cachedPreviewFor(title: String, kind: MediaKind): TitleMetadata? {
-        val identity = title.titleIdentity().takeIf { it.searchTitle.isNotBlank() } ?: return null
+        val tmdb = title.titleIdentity().takeIf { it.searchTitle.isNotBlank() }?.let { identity ->
+            dao.find(identity.searchTitle, kind.name, identity.year)
+                ?.takeIf { now() - it.fetchedAtEpochMillis < CACHE_TTL_MILLIS }
+                ?.takeUnless { it.isMiss }
+                ?.toMetadata()
+        }
+        if (tmdb != null || !isElcinemaEnabled) return tmdb
+        val identity = title.elcinemaIdentity() ?: return null
         return dao.find(identity.searchTitle, kind.name, identity.year)
             ?.takeIf { now() - it.fetchedAtEpochMillis < CACHE_TTL_MILLIS }
             ?.takeUnless { it.isMiss }
@@ -398,6 +458,17 @@ internal fun String.cacheIdentity(kind: String): CacheIdentity? =
  * Shared with [PopularTitlesRepository] rather than copied into it. A second copy of a two-line
  * mapping is how a third kind comes to be handled in one place and not the other.
  */
+/**
+ * Where an elCinema answer is filed: the Arabic search text, prefixed so it can never collide
+ * with a TMDB row. Null for a title with no Arabic in it.
+ */
+private fun String.elcinemaIdentity(): TitleIdentity? {
+    val query = ElcinemaClient.queryFor(this) ?: return null
+    return TitleIdentity("$ELCINEMA_KEY_PREFIX$query", titleIdentity().year)
+}
+
+private const val ELCINEMA_KEY_PREFIX = "elcinema:"
+
 internal fun MediaKind.toTmdbKind(): TmdbKind? = when (this) {
     MediaKind.VOD -> TmdbKind.MOVIE
     MediaKind.SERIES -> TmdbKind.SERIES

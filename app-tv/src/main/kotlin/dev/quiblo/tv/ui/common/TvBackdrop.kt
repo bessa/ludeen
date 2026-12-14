@@ -57,6 +57,14 @@ import coil3.compose.AsyncImage
 internal val LocalBackdropSink = staticCompositionLocalOf<(List<String>) -> Unit> { {} }
 
 /**
+ * Puts the remote back on the tab bar, on the tab that is open (Ludeen).
+ *
+ * For a screen whose Back walks up its own levels before the shell's Back goes Home: the last
+ * level up is the bar, not another tab.
+ */
+internal val LocalTvBarFocus = staticCompositionLocalOf<() -> Unit> { {} }
+
+/**
  * The focused title's picture, standing in the top right-hand corner of the screen.
  *
  * **Anchored to the screen, not to the banner, and that is the whole of the fix.** The picture
