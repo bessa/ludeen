@@ -128,7 +128,8 @@ fun TvVodBrowser(
         if (wanted.title != state.selectedCategory) viewModel.selectCategory(wanted.title)
     }
 
-    var focusedTile by remember { mutableStateOf<TvTile?>(null) }
+    // Forgotten with the category, so the pane never describes a title from the previous one.
+    var focusedTile by remember(state.selectedCategory) { mutableStateOf<TvTile?>(null) }
     // Before the remote reaches the list, the details pane describes its first title.
     val firstTitle = titles.itemSnapshotList.items.firstOrNull()
     val described = focusedTile ?: firstTitle?.let { TvTile(it) }
