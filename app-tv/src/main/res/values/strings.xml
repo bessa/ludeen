@@ -440,5 +440,6 @@ Make one on the page below — it is quicker on a phone than on a remote — the
     <string name="tv_settings_elcinema">Arabic titles from elCinema</string>
     <string name="tv_settings_elcinema_detail">Posters, plots and cast for Arabic films and series that TMDB does not know, from elcinema.com. Asked only for the title you stop on.</string>
     <string name="tv_detail_trailer">Trailer</string>
-    <string name="tv_detail_trailer_no_app">No app here can play YouTube trailers. Install SmartTube.</string>
+    <string name="tv_detail_trailer_no_app">SmartTube is not installed. Install it to watch trailers.</string>
+    <string name="tv_detail_trailer_search">Find trailer</string>
 </resources>

@@ -8,19 +8,23 @@ import android.widget.Toast
 import dev.quiblo.tv.R
 
 /**
- * Plays a YouTube trailer in SmartTube, or in whatever else on the television opens YouTube
- * links when SmartTube is not there (Ludeen).
+ * Plays a YouTube trailer in SmartTube (Ludeen). SmartTube only: the televisions this is for have
+ * no YouTube app, and anything else that takes the link is a browser.
  *
  * Tried package by package rather than looked up first: a lookup needs a `<queries>` entry per
  * package on Android 11+, while starting an intent addressed to a package does not.
  */
-fun Context.playTrailer(youtubeId: String) {
-    val uri = Uri.parse("https://www.youtube.com/watch?v=$youtubeId")
-    val targets = SMARTTUBE_PACKAGES.map { Intent(Intent.ACTION_VIEW, uri).setPackage(it) } +
-        Intent(Intent.ACTION_VIEW, uri)
-    for (intent in targets) {
+fun Context.playTrailer(youtubeId: String) =
+    openInSmartTube(Uri.parse("https://www.youtube.com/watch?v=$youtubeId"))
+
+/** Opens SmartTube's search on [query], for a film nobody named a trailer for (Ludeen). */
+fun Context.searchTrailer(query: String) =
+    openInSmartTube(Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(query)))
+
+private fun Context.openInSmartTube(uri: Uri) {
+    for (pkg in SMARTTUBE_PACKAGES) {
         try {
-            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return
         } catch (_: ActivityNotFoundException) {
             // Not installed; the next one.

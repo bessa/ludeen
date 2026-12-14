@@ -397,5 +397,6 @@ Créez-en une sur la page ci-dessous — c\'est plus rapide sur un téléphone q
     <string name="tv_settings_elcinema">Titres arabes depuis elCinema</string>
     <string name="tv_settings_elcinema_detail">Affiches, résumés et distribution des films et séries arabes que TMDB ne connaît pas, depuis elcinema.com. Demandé seulement pour le titre sur lequel vous vous arrêtez.</string>
     <string name="tv_detail_trailer">Bande-annonce</string>
-    <string name="tv_detail_trailer_no_app">Aucune application ne peut lire les bandes-annonces YouTube. Installez SmartTube.</string>
+    <string name="tv_detail_trailer_no_app">SmartTube n\'est pas installé. Installez-le pour voir les bandes-annonces.</string>
+    <string name="tv_detail_trailer_search">Chercher la bande-annonce</string>
 </resources>

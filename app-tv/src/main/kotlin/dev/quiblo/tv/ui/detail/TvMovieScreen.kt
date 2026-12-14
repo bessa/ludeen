@@ -68,6 +68,7 @@ import dev.quiblo.core.data.ScanRefusal
 import dev.quiblo.core.model.Channel
 import dev.quiblo.core.model.Opinion
 import dev.quiblo.core.model.releaseYearIn
+import dev.quiblo.core.model.trailerSearchQuery
 import dev.quiblo.feature.browse.runtimeLabel
 import dev.quiblo.feature.browse.runtimeLabelFromMinutes
 import dev.quiblo.feature.vod.MovieDetailUiState
@@ -76,6 +77,7 @@ import dev.quiblo.tv.R
 import dev.quiblo.tv.ui.common.AmbientRequest
 import dev.quiblo.tv.ui.common.LocalAmbientSink
 import dev.quiblo.tv.ui.common.playTrailer
+import dev.quiblo.tv.ui.common.searchTrailer
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -313,15 +315,28 @@ private fun Loaded(
                         }
 
                         // Beside Play, where a viewer deciding whether to watch looks (Ludeen).
-                        state.trailerYoutubeId?.let { trailer ->
-                            val context = LocalContext.current
-                            DetailButton(
-                                icon = Icons.Filled.Theaters,
-                                label = stringResource(R.string.tv_detail_trailer),
-                                onClick = { context.playTrailer(trailer) },
-                                onFocus = onScrollToTop,
-                            )
-                        }
+                        // Always there: with no known trailer it searches SmartTube for one.
+                        val context = LocalContext.current
+                        val trailer = state.trailerYoutubeId
+                        DetailButton(
+                            icon = Icons.Filled.Theaters,
+                            label = stringResource(
+                                if (trailer != null) R.string.tv_detail_trailer else R.string.tv_detail_trailer_search,
+                            ),
+                            onClick = {
+                                if (trailer != null) {
+                                    context.playTrailer(trailer)
+                                } else {
+                                    context.searchTrailer(
+                                        trailerSearchQuery(
+                                            state.details?.title?.takeIf { it.isNotBlank() } ?: state.channel.name,
+                                            state.metadata?.releaseYear,
+                                        ),
+                                    )
+                                }
+                            },
+                            onFocus = onScrollToTop,
+                        )
 
                         DetailButton(
                             icon = if (state.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
