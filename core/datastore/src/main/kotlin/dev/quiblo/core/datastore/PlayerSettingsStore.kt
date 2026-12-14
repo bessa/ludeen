@@ -28,6 +28,7 @@ import dev.quiblo.core.common.TitleScript
 import dev.quiblo.core.model.Appearance
 import dev.quiblo.core.model.AutoNextDelay
 import dev.quiblo.core.model.BufferMode
+import dev.quiblo.core.model.CategoryOrdering
 import dev.quiblo.core.model.CategorySort
 import dev.quiblo.core.model.LiveGrouping
 import dev.quiblo.core.model.LiveQuality
@@ -234,11 +235,16 @@ class PlayerSettingsStore(context: Context) : ProfileScopedStore {
 
     suspend fun setCategorySort(profileId: Long, value: CategorySort) = put(CATEGORY_SORT, profileId, value.name)
 
-    /** Languages whose shelves come first, in order — "Arabic,English". Empty for none. */
+    /**
+     * Languages whose categories come first, in order — "Arabic,English".
+     *
+     * Never written means Arabic, English, French (Ludeen); written empty means the viewer took
+     * them all off, which is the provider's order.
+     */
     fun categoryLanguagesFirst(profileId: Long): Flow<List<String>> = dataStore.data.map { preferences ->
         preferences.scopedString(CATEGORY_LANGUAGES_FIRST, profileId)
             ?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
-            .orEmpty()
+            ?: CategoryOrdering.DEFAULT_LANGUAGES_FIRST
     }
 
     suspend fun setCategoryLanguagesFirst(profileId: Long, value: List<String>) =

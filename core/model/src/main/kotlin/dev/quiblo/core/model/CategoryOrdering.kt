@@ -44,10 +44,29 @@ object CategoryOrdering {
     /** The language heading for a category that names none. */
     const val OTHER = LiveCategoryClassifier.OTHER
 
-    fun sort(categories: List<Category>, sort: CategorySort, languagesFirst: List<String>): List<Category> {
+    /**
+     * [inheritUnnamed] is for Live (Ludeen): a category whose name says no language ("NEWS ⭐",
+     * "Documentary") takes the language of the category before it in the provider's order, so a
+     * provider's Arabic news stays with its Arabic channels instead of sinking to the bottom.
+     */
+    fun sort(
+        categories: List<Category>,
+        sort: CategorySort,
+        languagesFirst: List<String>,
+        inheritUnnamed: Boolean = false,
+    ): List<Category> {
         if (sort == CategorySort.PROVIDER && languagesFirst.isEmpty()) return categories
 
-        val language = categories.associate { it.title to languageOf(it.title) }
+        val language = if (inheritUnnamed) {
+            var previous = OTHER
+            categories.associate { category ->
+                val named = languageOf(category.title)
+                if (named != OTHER) previous = named
+                category.title to (named.takeIf { it != OTHER } ?: previous)
+            }
+        } else {
+            categories.associate { it.title to languageOf(it.title) }
+        }
         val priority = languagesFirst.withIndex().associate { (index, name) -> name to index }
 
         // Stable sorts throughout, so ties keep the order they arrived in — the provider's.
@@ -84,6 +103,11 @@ object CategoryOrdering {
                 place = LiveCategoryClassifier.countryOf("$code |")
             }
         }
+        if (place == OTHER) {
+            // Arabic broadcasters a panel names without any code: "MBC ⭐", "BeIN ⭐ Entertainment".
+            // After the codes, so "FR| BEIN CINEMA" stays French.
+            if (ARABIC_BRANDS.any { wholeWord(it).containsMatchIn(lower) }) return ARABIC
+        }
         return COUNTRY_LANGUAGE[place] ?: place
     }
 
@@ -92,6 +116,9 @@ object CategoryOrdering {
 
     private const val ARABIC = "Arabic"
     private const val ENGLISH = "English"
+
+    /** What "Languages first" holds until the viewer changes it (Ludeen): Arabic, English, French. */
+    val DEFAULT_LANGUAGES_FIRST: List<String> = listOf(ARABIC, ENGLISH, "French")
 
     private val TRAILING_CODE = Regex("""[\[(|:\-/]\s*([A-Za-z]{2,3})\s*[\])|]?\s*$""")
 
@@ -115,6 +142,14 @@ object CategoryOrdering {
         "kurdish" to "Kurdish", "russian" to "Russian", "dutch" to "Dutch", "polish" to "Polish",
         "korean" to "Korean", "k-drama" to "Korean", "kdrama" to "Korean", "japanese" to "Japanese", "anime" to "Japanese",
         "chinese" to "Chinese", "greek" to "Greek", "albanian" to "Albanian", "romanian" to "Romanian",
+    )
+
+    /** Arabic channel networks and platforms, as panels write them (Ludeen). */
+    private val ARABIC_BRANDS: List<String> = listOf(
+        "mbc", "osn", "rotana", "bein", "shahid", "art", "alkass", "al kass", "aflam", "quran", "egy",
+        "nile", "al jazeera", "aljazeera", "alarabiya", "al arabiya", "dubai", "abu dhabi", "sharjah",
+        "ssc", "ad sport", "ad sports", "kuwait", "watch it", "shoof", "weyyak", "yango", "stc", "tod",
+        "majestic", "roya", "nour", "noor", "thmanyah", "alwan", "iraq",
     )
 
     /** From the live classifier's places to the language a film from there is in. */

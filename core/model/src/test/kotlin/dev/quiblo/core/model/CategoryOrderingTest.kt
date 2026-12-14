@@ -76,4 +76,32 @@ class CategoryOrderingTest {
             alpha.titles(),
         )
     }
+
+    @Test
+    fun `codes, names and Arabic channel brands give the language`() {
+        assertEquals("Arabic", CategoryOrdering.languageOf("|AR| أفلام عربية"))
+        assertEquals("Arabic", CategoryOrdering.languageOf("Arabic Movies"))
+        assertEquals("Arabic", CategoryOrdering.languageOf("مسلسلات رمضان"))
+        assertEquals("Arabic", CategoryOrdering.languageOf("MBC ⭐"))
+        assertEquals("Arabic", CategoryOrdering.languageOf("BeIN ⭐ Entertainment (FHD)"))
+        assertEquals("English", CategoryOrdering.languageOf("|EN| Action"))
+        assertEquals("English", CategoryOrdering.languageOf("English Series"))
+        assertEquals("English", CategoryOrdering.languageOf("UK| PRIME"))
+        assertEquals("French", CategoryOrdering.languageOf("FR| BEIN CINEMA"))
+        assertEquals("French", CategoryOrdering.languageOf("Films VF"))
+    }
+
+    @Test
+    fun `live keeps provider order and lets unnamed categories follow the one before`() {
+        val sorted = CategoryOrdering.sort(
+            cats("UK| NEWS", "Documentary", "FR| CINEMA", "|AR| أخبار", "NEWS ⭐", "DE| SPORT", "US| ENT"),
+            CategorySort.PROVIDER,
+            CategoryOrdering.DEFAULT_LANGUAGES_FIRST,
+            inheritUnnamed = true,
+        )
+        assertEquals(
+            listOf("|AR| أخبار", "NEWS ⭐", "UK| NEWS", "Documentary", "US| ENT", "FR| CINEMA", "DE| SPORT"),
+            sorted.titles(),
+        )
+    }
 }

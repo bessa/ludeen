@@ -40,6 +40,7 @@ import dev.quiblo.core.data.TitleMetadataRepository
 import dev.quiblo.core.data.WatchHistoryRepository
 import dev.quiblo.core.model.Category
 import dev.quiblo.core.model.CategoryOrdering
+import dev.quiblo.core.model.CategorySort
 import dev.quiblo.core.model.Channel
 import dev.quiblo.core.model.FeedRowEntry
 import dev.quiblo.core.model.FeedRowId
@@ -885,9 +886,16 @@ class BrowseViewModel(
             playerSettings.mergeCategories.flatMapLatest { merged ->
                 when {
                     merged -> flowOf(emptyList())
-                    feed.kind == MediaKind.LIVE -> categoryRepository.observeCategories(sourceId, feed.kind)
+                    // Live keeps the provider's order apart from the languages that come first
+                    // (Ludeen); a category naming no language stays with the one before it.
+                    feed.kind == MediaKind.LIVE -> combine(
+                        categoryRepository.observeCategories(sourceId, feed.kind),
+                        playerSettings.categoryLanguagesFirst,
+                    ) { categories, first ->
+                        CategoryOrdering.sort(categories, CategorySort.PROVIDER, first, inheritUnnamed = true)
+                    }
                     // Films and series take the viewer's chosen order: A–Z, by language, and
-                    // which languages come first. Live has its own grouping and keeps it.
+                    // which languages come first.
                     else -> combine(
                         categoryRepository.observeCategories(sourceId, feed.kind),
                         playerSettings.categorySort,

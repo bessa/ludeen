@@ -224,7 +224,7 @@
     <string name="tv_settings_category_sort_alphabetical">أبجدي</string>
     <string name="tv_settings_category_sort_language">حسب اللغة</string>
     <string name="tv_settings_category_languages_first">اللغات أولًا</string>
-    <string name="tv_settings_category_languages_first_detail">اضغط على اللغات بالترتيب الذي تريده في الأعلى — العربية ثم الإنجليزية. اضغط مجددًا للإزالة.</string>
+    <string name="tv_settings_category_languages_first_detail">اضغط على اللغات بالترتيب الذي تريده في أعلى البث المباشر والأفلام والمسلسلات — العربية ثم الإنجليزية ثم الفرنسية. اضغط مجددًا للإزالة.</string>
     <string name="tv_settings_recent_languages">لغات المضاف حديثًا</string>
     <string name="tv_settings_recent_languages_detail">يعرض صف المضاف حديثًا في الأفلام والمسلسلات أحدث 50 عنوانًا بهذه اللغات. اضغط للإضافة أو الإزالة.</string>
     <string name="tv_settings_recent_languages_detail_all">لم تُختر أي لغة، لذا يعرض صف المضاف حديثًا كل اللغات. اضغط على لغة لإبقائها وحدها.</string>
