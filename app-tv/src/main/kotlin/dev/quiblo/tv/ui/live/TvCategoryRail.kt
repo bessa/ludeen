@@ -35,6 +35,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.quiblo.core.model.Category
@@ -68,10 +70,18 @@ fun TvCategoryRail(
     selectedCategory: String?,
     onSelect: (String?) -> Unit,
     modifier: Modifier = Modifier,
+    /** The first row's wording. Live says "All channels"; Movies and Series pass their own. */
+    allLabel: String? = null,
+    /**
+     * Told which row the remote rests on, for a screen that follows focus after a pause (the
+     * Movies and Series browser). Live leaves it null and keeps selection on a press.
+     */
+    onFocusCategory: ((String?) -> Unit)? = null,
+    width: Dp = RAIL_WIDTH,
 ) {
     LazyColumn(
         modifier = modifier
-            .width(RAIL_WIDTH)
+            .width(width)
             .fillMaxHeight()
             .focusGroup(),
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -81,10 +91,11 @@ fun TvCategoryRail(
         // to, and having to scroll up past the alphabet to clear a filter is a trap.
         item(key = ALL_KEY) {
             RailRow(
-                label = stringResource(R.string.tv_category_all),
+                label = allLabel ?: stringResource(R.string.tv_category_all),
                 count = categories.sumOf { it.itemCount },
                 isSelected = selectedCategory == null,
                 onClick = { onSelect(null) },
+                onFocused = onFocusCategory?.let { { it(null) } },
             )
         }
 
@@ -97,6 +108,7 @@ fun TvCategoryRail(
                 // The provider's own title is what is selected, never the display name:
                 // a renamed category still filters on what the panel calls it.
                 onClick = { onSelect(category.title) },
+                onFocused = onFocusCategory?.let { { it(category.title) } },
             )
         }
     }
@@ -108,9 +120,13 @@ private fun RailRow(
     count: Int,
     isSelected: Boolean,
     onClick: () -> Unit,
+    onFocused: (() -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
+    if (onFocused != null) {
+        LaunchedEffect(isFocused) { if (isFocused) onFocused() }
+    }
 
     Row(
         modifier = Modifier

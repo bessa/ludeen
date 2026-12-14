@@ -430,4 +430,11 @@ Make one on the page below — it is quicker on a phone than on a remote — the
     <string name="tv_settings_debug">Remote debugging</string>
     <string name="tv_settings_debug_detail">Lets a computer on this network see what is playing, read the app&#8217;s log and change channel. Leave it off when you are not using it.</string>
     <string name="tv_settings_debug_address">http://%1$s:%2$d · token %3$s</string>
+    <string name="tv_settings_vod_layout">Movies &amp; Series layout</string>
+    <string name="tv_settings_vod_layout_detail">Three panes lists every title of a category beside its details. Shelves show the first titles of each category in rows.</string>
+    <string name="tv_settings_vod_layout_panes">Three panes</string>
+    <string name="tv_settings_vod_layout_shelves">Shelves</string>
+    <string name="tv_vod_category_all">All</string>
+    <string name="tv_vod_category_empty">Nothing in this category</string>
+    <string name="tv_vod_title_count">%1$d titles</string>
 </resources>

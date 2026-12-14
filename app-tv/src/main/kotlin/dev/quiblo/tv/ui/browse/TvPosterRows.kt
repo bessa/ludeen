@@ -148,7 +148,11 @@ fun TvPosterRows(
     val settings: PlayerSettingsRepository = koinInject()
     val merged by settings.mergeCategories.collectAsStateWithLifecycle(false)
 
-    if (merged && !favouritesOnly) {
+    val threePane by settings.vodThreePane.collectAsStateWithLifecycle(true)
+
+    if (threePane && !favouritesOnly) {
+        TvVodBrowser(kind = kind, onPlay = onPlay, modifier = modifier)
+    } else if (merged && !favouritesOnly) {
         TvMergedGrid(kind = kind, onPlay = onPlay, modifier = modifier)
     } else {
         TvCategoryShelves(

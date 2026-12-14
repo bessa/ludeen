@@ -120,6 +120,15 @@ class PlayerSettingsRepository(
     suspend fun setMergeCategories(enabled: Boolean) =
         store.setMergeCategories(profiles.activeProfileId, enabled)
 
+    /**
+     * Whether Movies and Series are browsed as three panes — categories, the titles in the chosen
+     * one, and the focused title's details — rather than a shelf per category. Per profile.
+     */
+    val vodThreePane: Flow<Boolean> = perProfile(store::vodThreePane)
+
+    suspend fun setVodThreePane(enabled: Boolean) =
+        store.setVodThreePane(profiles.activeProfileId, enabled)
+
     /** How the Movies and Series shelves are ordered. Per profile. */
     val categorySort: Flow<CategorySort> = perProfile(store::categorySort)
 

@@ -387,6 +387,14 @@ class SettingsViewModel(
         playerSettingsRepository.setMergeCategories(enabled)
     }
 
+    /** Movies and Series as three panes rather than shelves (television only). */
+    val vodThreePane: StateFlow<Boolean> = playerSettingsRepository.vodThreePane
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MILLIS), true)
+
+    fun setVodThreePane(enabled: Boolean) = viewModelScope.launch {
+        playerSettingsRepository.setVodThreePane(enabled)
+    }
+
     /** Which tabs this viewer has switched off (`029` #5). */
     val hiddenTabs: StateFlow<Set<AppTab>> = playerSettingsRepository.hiddenTabs
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MILLIS), emptySet())

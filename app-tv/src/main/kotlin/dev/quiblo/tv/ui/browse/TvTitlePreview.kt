@@ -101,27 +101,7 @@ internal fun TvCatalogueWithPreview(
     // under it is the whole catalogue.
     val sink = remember { { tile: TvTile -> focusedTile = tile } }
 
-    // Held back a moment, so a remote held down along a row does not set the banner flickering
-    // through every title it passes. The first answer is shown at once.
-    val shown by produceState(initialValue = wanted, wanted?.key) {
-        if (value != null) delay(PREVIEW_FOLLOW_MILLIS)
-        value = wanted
-    }
-
-    // Keyed on the title, so moving on cancels the lookup — including the network half, which
-    // waits for the remote to rest before it asks anything. The banner changes title only once
-    // the first, local answer is in, so a new title arrives with its year rather than a moment
-    // without it and a second crossfade a moment later.
-    val lookup by produceState<PreviewLookup?>(initialValue = null, shown?.key) {
-        val tile = shown
-        val channel = tile?.channel
-        if (channel == null) {
-            value = tile?.let { PreviewLookup(it, null, settled = true) }
-            return@produceState
-        }
-        preview(channel).collect { value = PreviewLookup(tile, it) }
-        value = value?.copy(settled = true)
-    }
+    val lookup = rememberPreviewLookup(wanted, preview)
 
     // The picture behind the top of the screen. See `TvBackdrop`, which the shell draws.
     ReportBackdrop(lookup, posters)
@@ -141,6 +121,105 @@ internal fun TvCatalogueWithPreview(
             )
             CompositionLocalProvider(LocalFocusedTileSink provides sink) {
                 content(belowBanner)
+            }
+        }
+    }
+}
+
+/**
+ * The title to describe, followed with a short delay, and what is known about it so far.
+ *
+ * Held back a moment, so a remote held down along a list does not set the text flickering
+ * through every title it passes; the first answer is shown at once. Keyed on the title, so
+ * moving on cancels the lookup — including the network half, which waits for the remote to rest
+ * before it asks anything.
+ */
+@Composable
+private fun rememberPreviewLookup(
+    wanted: TvTile?,
+    preview: (Channel) -> Flow<TitleMetadata?>,
+): PreviewLookup? {
+    val shown by produceState(initialValue = wanted, wanted?.key) {
+        if (value != null) delay(PREVIEW_FOLLOW_MILLIS)
+        value = wanted
+    }
+    val lookup by produceState<PreviewLookup?>(initialValue = null, shown?.key) {
+        val tile = shown
+        val channel = tile?.channel
+        if (channel == null) {
+            value = tile?.let { PreviewLookup(it, null, settled = true) }
+            return@produceState
+        }
+        preview(channel).collect { value = PreviewLookup(tile, it) }
+        value = value?.copy(settled = true)
+    }
+    return lookup
+}
+
+/**
+ * The details pane of the Movies and Series browser: the focused title's name, facts and plot,
+ * low in the right-hand pane, with its picture standing behind it in the screen's corner (drawn
+ * by the shell, see `TvBackdrop`).
+ */
+@Composable
+internal fun TvSidePreview(
+    tile: TvTile?,
+    ratings: Map<String, Double>,
+    posters: Map<String, String>,
+    preview: (Channel) -> Flow<TitleMetadata?>,
+    modifier: Modifier = Modifier,
+) {
+    val lookup = rememberPreviewLookup(tile, preview)
+    ReportBackdrop(lookup, posters)
+
+    val face = lookup?.let { current ->
+        PreviewFace(
+            title = current.tile.name.cleanedForDisplay(),
+            year = current.metadata?.releaseYear,
+            ageRating = current.metadata?.ageRating?.takeIf(String::isNotBlank),
+            rating = ratings[current.tile.lookupKey] ?: current.metadata?.rating,
+            kind = current.tile.kind,
+            overview = current.metadata?.overview?.takeIf(String::isNotBlank),
+        )
+    }
+
+    Crossfade(
+        targetState = face,
+        animationSpec = tween(PREVIEW_CROSSFADE_MILLIS),
+        label = "sidePreview",
+        modifier = modifier,
+    ) { current ->
+        if (current == null) return@Crossfade
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(bottom = SIDE_BOTTOM_PADDING),
+            ) {
+                Text(
+                    text = current.title,
+                    color = Color.White,
+                    fontSize = 30.sp,
+                    lineHeight = 36.sp,
+                    fontFamily = QuibloDisplayFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.02).em,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                PreviewFacts(current)
+                current.overview?.let { overview ->
+                    Text(
+                        text = overview,
+                        color = Color.White.copy(alpha = OVERVIEW_ALPHA),
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp,
+                        maxLines = SIDE_OVERVIEW_MAX_LINES,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
             }
         }
     }
@@ -319,6 +398,8 @@ private const val TEXT_SHARE = 0.48f
 private val TEXT_START_PADDING = 10.dp
 
 private const val OVERVIEW_MAX_LINES = 3
+private const val SIDE_OVERVIEW_MAX_LINES = 7
+private val SIDE_BOTTOM_PADDING = 24.dp
 private const val OVERVIEW_ALPHA = 0.8f
 private const val FACT_ALPHA = 0.75f
 private const val CERTIFICATE_BORDER_ALPHA = 0.6f

@@ -393,4 +393,11 @@
     <string name="tv_settings_debug">التصحيح عن بُعد</string>
     <string name="tv_settings_debug_detail">يسمح لحاسوب على هذه الشبكة برؤية ما يُعرض وقراءة سجل التطبيق وتغيير القناة. اتركه مطفأً عندما لا تستخدمه.</string>
     <string name="tv_settings_debug_address">http://%1$s:%2$d · الرمز %3$s</string>
+    <string name="tv_settings_vod_layout">عرض الأفلام والمسلسلات</string>
+    <string name="tv_settings_vod_layout_detail">الألواح الثلاثة تعرض كل عناوين الفئة بجانب تفاصيلها. الرفوف تعرض أول العناوين من كل فئة في صفوف.</string>
+    <string name="tv_settings_vod_layout_panes">ثلاثة ألواح</string>
+    <string name="tv_settings_vod_layout_shelves">رفوف</string>
+    <string name="tv_vod_category_all">الكل</string>
+    <string name="tv_vod_category_empty">لا شيء في هذه الفئة</string>
+    <string name="tv_vod_title_count">%1$d عنوانًا</string>
 </resources>

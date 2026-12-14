@@ -179,6 +179,7 @@ fun TvSettingsScreen(
     val showLiveInSearch by viewModel.showLiveInSearch.collectAsStateWithLifecycle()
     val mergeDuplicateTitles by viewModel.mergeDuplicateTitles.collectAsStateWithLifecycle()
     val mergeCategories by viewModel.mergeCategories.collectAsStateWithLifecycle()
+    val vodThreePane by viewModel.vodThreePane.collectAsStateWithLifecycle()
     val categorySort by viewModel.categorySort.collectAsStateWithLifecycle()
     val languagesFirst by viewModel.categoryLanguagesFirst.collectAsStateWithLifecycle()
     val categoryLanguages by viewModel.categoryLanguages.collectAsStateWithLifecycle()
@@ -519,6 +520,8 @@ fun TvSettingsScreen(
                 onMergeDuplicateTitles = viewModel::setMergeDuplicateTitles,
                 mergeCategories = mergeCategories,
                 onMergeCategories = viewModel::setMergeCategories,
+                vodThreePane = vodThreePane,
+                onVodThreePane = viewModel::setVodThreePane,
             )
 
             item { SectionHeading(stringResource(R.string.tv_settings_categories)) }
@@ -1638,8 +1641,23 @@ private fun LazyListScope.catalogueSettings(
     onMergeDuplicateTitles: (Boolean) -> Unit,
     mergeCategories: Boolean,
     onMergeCategories: (Boolean) -> Unit,
+    vodThreePane: Boolean,
+    onVodThreePane: (Boolean) -> Unit,
 ) {
     item { SectionHeading(stringResource(R.string.tv_settings_search)) }
+
+    item {
+        OptionRow(
+            label = stringResource(R.string.tv_settings_vod_layout),
+            description = stringResource(R.string.tv_settings_vod_layout_detail),
+            options = listOf(true, false),
+            selected = vodThreePane,
+            labelFor = {
+                stringResource(if (it) R.string.tv_settings_vod_layout_panes else R.string.tv_settings_vod_layout_shelves)
+            },
+            onSelect = onVodThreePane,
+        )
+    }
 
     item {
         OptionRow(

@@ -275,6 +275,14 @@ class PlayerSettingsStore(context: Context) : ProfileScopedStore {
     suspend fun setMergeCategories(profileId: Long, enabled: Boolean) =
         put(MERGE_CATEGORIES, profileId, enabled)
 
+    /** Whether the television's Movies and Series tabs use the three-pane browser. On unless turned off. */
+    fun vodThreePane(profileId: Long): Flow<Boolean> = dataStore.data.map { preferences ->
+        preferences.scopedBoolean(VOD_THREE_PANE, profileId) ?: true
+    }
+
+    suspend fun setVodThreePane(profileId: Long, enabled: Boolean) =
+        put(VOD_THREE_PANE, profileId, enabled)
+
     /**
      * Whether the player lights its black bars with the colours of the picture.
      *
@@ -411,6 +419,7 @@ class PlayerSettingsStore(context: Context) : ProfileScopedStore {
         const val MATCH_FRAME_RATE = "match_frame_rate"
         const val MERGE_DUPLICATE_TITLES = "merge_duplicate_titles"
         const val MERGE_CATEGORIES = "merge_categories"
+        const val VOD_THREE_PANE = "vod_three_pane"
         const val LIVE_GROUPING = "live_grouping"
         const val CATEGORY_SORT = "category_sort"
         const val CATEGORY_LANGUAGES_FIRST = "category_languages_first"
