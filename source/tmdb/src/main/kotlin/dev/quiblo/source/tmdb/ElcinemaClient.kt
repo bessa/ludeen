@@ -195,7 +195,7 @@ internal fun parseSnippet(html: String): ElcinemaHit? {
         ?.takeIf { it.isNotBlank() } ?: return null
     val english = Regex("dir=\"ltr\">([^<]*)<").find(html)?.groupValues?.get(1)?.htmlDecoded()?.trim()
     val facts = Regex("<li>([^<]*)</li>").findAll(html).map { it.groupValues[1].trim() }.toList()
-    val year = facts.firstNotNullOfOrNull { fact -> fact.takeIf { YEAR.matches(it) }?.toInt() }
+    val year = facts.firstNotNullOfOrNull { fact -> fact.takeIf { FACT_YEAR.matches(it) }?.toInt() }
     val thumb = Regex("<img[^>]*src=\"([^\"]+)\"").find(html)?.groupValues?.get(1)
     val poster = thumb?.takeIf { "/uploads/_" in it }?.replace(Regex("/uploads/_[0-9x]+_"), "/uploads/$POSTER_SIZE")
     return ElcinemaHit(id, arabic, english, facts.firstOrNull().orEmpty(), year, poster)
@@ -256,7 +256,6 @@ internal fun String.normalisedArabic(): String = Normalizer.normalize(this, Norm
     .replace(Regex("\\s+"), " ")
     .trim()
 
-private fun String.yearInTitle(): Int? = Regex("\\((19|20)\\d{2}\\)").find(this)?.value?.trim('(', ')')?.toIntOrNull()
 
 private fun String.htmlDecoded(): String = replace("&amp;", "&").replace("&quot;", "\"")
     .replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ")
@@ -270,6 +269,6 @@ private fun TmdbKind.elcinemaKinds(): Set<String> = when (this) {
 private val LEADING_WORDS = listOf(
     "الفيلم المغربي", "الفيلم المصري", "الفيلم السوري", "الفيلم", "فيلم", "مسلسل", "برنامج", "وثائقي", "مسرحية",
 )
-private val YEAR = Regex("(19|20)\\d{2}")
+private val FACT_YEAR = Regex("(19|20)\\d{2}")
 private const val POSTER_SIZE = "_640x_"
 private const val TOP_CAST = 5
